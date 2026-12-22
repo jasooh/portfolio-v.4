@@ -1,0 +1,123 @@
+# Handoff: what's done and what's left
+
+Written 22 December 2026, when the work moved to a new computer.
+
+## Where things stand
+
+| Part | Status |
+|---|---|
+| Functionality, tech and style | Settled |
+| Architecture plan | **Approved by Justin** |
+| Mockup of the whole site | Finished, all style choices locked in |
+| Logo and favicons | Finished, in `brand/` and `src/app/` |
+| Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
+| Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
+| Website code | **Not started.** No packages installed, no app yet |
+
+**Next action:** Task 1 of `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md`.
+
+## Setting up the new computer
+
+1. Install Git, Node 24 (`24.22.3` or later in 24) and Claude Code. Sign in to GitHub with `gh auth login`.
+2. Get the project. The latest work is on `feat/favicons`, not `main`:
+
+   ```
+   git clone -b feat/favicons https://github.com/jasooh/portfolio-v.4.git
+   cd portfolio-v.4
+   claude
+   ```
+
+3. Optional: the plan was written for the Superpowers plugin (`executing-plans`). Without it, follow the tasks in order, writing the tests first.
+4. Say: `Read docs/HANDOFF.md and start Task 1.`
+
+To see the mockup, run `python -m http.server 4173` inside `mockup/` and open `http://localhost:4173`. It needs internet for fonts and pictures.
+
+## What's left
+
+### Plan 1: foundation, content and links
+
+The plan has the full steps and tests.
+
+- [ ] **Task 1.** App running locally, with a test database, account rules and upload rules
+- [ ] **Task 2.** Private preview link, with uploads working. Needs Justin's Vercel and Neon accounts
+- [ ] **Task 3.** Dates, job order and the "currently" line
+- [ ] **Task 4.** Encrypted backups, with one real restore
+- [ ] **Task 5.** Every field Justin can edit
+- [ ] **Task 6.** Site data, rebuild on save, draft preview
+- [ ] **Task 7.** Content moved from the current site
+- [ ] **Task 8.** The scroll page and shareable links, unstyled
+- [ ] **Task 9.** Justin tries it without help
+
+### Plan 2: look (architecture plan, build step 4)
+
+- [ ] Write the plan from the code that exists by then
+- [ ] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
+- [ ] Phone and reduced motion versions, built together with each section
+- [ ] Test on a real iPhone at the end of each section. The mockup has never been on a real phone
+
+### Plan 3: services and launch (build steps 5 to 7)
+
+- [ ] Write the plan
+- [ ] GitHub commits, Spotify with its reconnect button, visitor counts
+- [ ] Speed, accessibility, link previews, sitemap, README
+- [ ] Launch on the domain, keeping the old site for 30 days
+
+## Waiting on Justin
+
+**Before Task 1**
+- Does build plan 1 look right?
+- Who builds it: one session doing every task with a review at the end (recommended), or a new agent per task (more thorough, but slower and uses more of the plan's limits)?
+
+**Any time**
+- The repo is **public**, but the approved plan says private until launch. Keep it or change it?
+- Should `feat/favicons` be merged into `main`?
+
+**Before plan 3**
+- A GitHub token, a Spotify developer app, and Spotify Premium
+- Turning on private contributions in the GitHub profile. Without it, the months at Carta look almost empty
+
+**Before launch**
+- Graduation year, for the line "studying at waterloo, graduating [year]."
+- Final blurb and job text. The current blurb is a draft
+- Jitto's "load time ↑ 20%" reads as slower. What did it really mean?
+- Which email address to show
+- Pictures for Carta and Flynn, if the companies allow it, and a larger Black Magic picture
+- The tattoo artist's permission to use the design
+- Any thoughts on the Spotify and contact sections, which Justin hasn't commented on
+
+## Decisions that are easy to undo by accident
+
+These were tried and settled with Justin. Don't reopen them unless Justin does.
+
+**Kept**
+- League Gothic for tall headings, Syncopate for job and project names, Host Grotesk for text
+- Red `#c8102e`, paper `#ecedef`, black, seven grid lines, 11° slant
+- Hero: the lily drawn in characters, one slice entrance, a role line that scrambles between phrases
+- Work: slanted panels, newest open first, dates at the foot, picture at the side
+- The tattoo: always in fine characters, low-key, and each piece appears only once
+- Cursor: the lens. None on phones
+- Details page: name biggest, quiet date under it, badges on the left, only neighbours' names on the edges
+- Projects: the slanted "panel" picture. More section: "poster" stats, "weeks" commits, "badges" stack
+
+**Turned down**
+- For project pictures: slab, cut and symbols
+- A giant year on the details page, a boxed wall of stats, commits drawn as symbols
+- Mirrored or repeated tattoo pieces, and anything in the lower left of the work section
+- Next and previous buttons, and details that simply appear on the right
+- Anything that makes the work section feel too much like a game's select screen
+
+## Logo
+
+- **The choice is 3A "Light":** J and A in one thin line, no crossbar, one slanted cut and a red foot. The master is `brand/ja-mark.svg`.
+- The favicons use thicker lines on a black square, because the thin version breaks up at 16 px. `apple-icon.png` keeps the thin lines.
+- All rounds are in Figma: <https://www.figma.com/design/6DYdL02t7ErHi2kKMlSTJb>
+- Justin turned down the others as too blocky or not simple enough. It hasn't been checked against existing trademarks.
+
+## Good to know
+
+- Facts checked on 22 December 2026: Payload 3.97.0 works with Next 16.5.3 and React 19.3.1. Payload 4 is in beta, so stay on 3 until after launch.
+- Spotify needs the app owner to have Premium, and its login ends after 6 months. It refuses `localhost`, so use `127.0.0.1`.
+- Neon's free plan keeps 6 hours of history. Vercel Blob blocks files for 30 days if its free limit is passed.
+- `patch-*.py`, `fix25.py`, `lock26.py`, `plan_fix.py`, `check.js`, `contrib.html` and `mockup/v*.html` are leftovers from making the mockup. Nothing needs them, and Task 1 clears them away.
+- Keep `extract-tattoo.py` and `trace-tattoo.py`: they turned the tattoo photo into the line files. Task 1 moves them to `reference/`.
+- `graft/` isn't in the repo. It's a local cache and isn't needed.

@@ -22,7 +22,7 @@ Plans 2 and 3 are written when the plan before them is finished, so they build o
 
 ## Global Constraints
 
-- Node `24.x`, at least `24.22.3`. The installed `26.11.1` is **too old for Payload**, which needs `>=26.13.1` on version 26.
+- Node `24.x`, at least `24.22.3`. Payload also accepts `>=26.13.1`, but not older 26 versions.
 - Exact versions, no `^`: every `payload` and `@payloadcms/*` package `3.97.0`; `next` `16.5.3`; `react` and `react-dom` `19.3.1`; `embedded-postgres` `17.12.0-beta.19`. TypeScript stays on the version in Payload's 3.97.0 blank template.
 - Package manager is npm. Commit `package-lock.json`.
 - No Tailwind, no animation library. This plan adds only the CSS needed to make things usable.
@@ -70,9 +70,9 @@ Plans 2 and 3 are written when the plan before them is finished, so they build o
 - `getTestPayload(): Promise<Payload>` in `tests/setup/database.ts`
 - Scripts: `dev`, `build`, `vercel-build`, `test`, `test:e2e`, `typecheck`, `lint`, `payload`
 
-- [ ] **Step 1: Place the reference files.** The app copies the approved plan and the mockup into this folder. Find them (`2026-12-22-portfolio-architecture.md`, and the `index.html` that sits beside an `assets` folder). Move the plan to `docs/`, and the mockup's `index.html` and `assets/` to `reference/mockup/`. Older `v*.html` versions and patch scripts go in `reference/old/`, which is git-ignored. If a file is missing, stop and ask Justin.
-- [ ] **Step 2: Get Node 24.** With Justin's OK, install the current Node 24. Run `node --version`. Expected: `v24.22.3` or later in 24.
-- [ ] **Step 3: Start the repo.** `git init -b main`, commit the documents, then create branch `foundation`.
+- [ ] **Step 1: Tidy the reference files.** Move `mockup/docs/2026-12-22-portfolio-architecture.md` to `docs/`, and `mockup/index.html` with `mockup/assets/` to `reference/mockup/`. Move `extract-tattoo.py` and `trace-tattoo.py` to `reference/`. Delete the leftovers listed at the end of `docs/HANDOFF.md`; Git history keeps them. Update the paths in `CLAUDE.md` and `docs/HANDOFF.md`, then open the moved mockup and check that it still loads.
+- [ ] **Step 2: Check Node.** Run `node --version`. Expected: `v24.22.3` or later in 24. If not, ask Justin before installing it.
+- [ ] **Step 3: Start a branch.** The repo already exists. Create branch `foundation` from `feat/favicons`, or from `main` if that has been merged. Commit the tidied files.
 - [ ] **Step 4: Add the template,** changed as follows: Postgres instead of MongoDB (`postgresAdapter` from `@payloadcms/db-postgres`, `push: process.env.NODE_ENV === 'development'`, `migrationDir: src/migrations`), `graphQL: { disable: true }` with the two GraphQL routes deleted, `my-route` and the sample frontend and tests removed, `(frontend)` renamed `(site)`. `vercel-build` is `payload migrate && next build`. `.nvmrc` is `24`. Keep the existing `src/app/favicon.ico`, `icon.svg` and `apple-icon.png`: Next.js adds them to every page by itself, so don't let the template replace them.
 - [ ] **Step 5: Write the test database.** `tests/setup/database.ts` is Vitest's global setup. It starts `embedded-postgres` on a free port in a temp folder, sets `DATABASE_URL` and a random `PAYLOAD_SECRET`, runs `payload migrate`, and stops and deletes it afterwards. This also proves the migrations on every run.
 - [ ] **Step 6: Write the failing tests.**
@@ -113,7 +113,7 @@ This proves the riskiest part of the stack, so it comes before any content work.
 
 **Produces:** `setPassword(payload: Payload, email: string, password: string): Promise<'created' | 'updated'>`, and a working preview address.
 
-- [ ] **Step 1: Justin sets up the accounts:** a private GitHub repo; a Neon project on Postgres 17 with branches `main`, `preview` and `dev`; a Vercel Hobby project linked to the repo; two Blob stores, live and test. Justin enters `DATABASE_URL`, `PAYLOAD_SECRET` and `BLOB_READ_WRITE_TOKEN` in Vercel, with different values for Production and Preview, and puts the `dev` ones in `.env.local`. Vercel's login protection stays on for previews.
+- [ ] **Step 1: Justin sets up the accounts:** the GitHub repo `jasooh/portfolio-v.4` exists already, but is public, so ask Justin whether to make it private; a Neon project on Postgres 17 with branches `main`, `preview` and `dev`; a Vercel Hobby project linked to the repo; two Blob stores, live and test. Justin enters `DATABASE_URL`, `PAYLOAD_SECRET` and `BLOB_READ_WRITE_TOKEN` in Vercel, with different values for Production and Preview, and puts the `dev` ones in `.env.local`. Vercel's login protection stays on for previews.
 - [ ] **Step 2: Write the failing test.**
 
 ```ts
