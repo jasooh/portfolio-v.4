@@ -12,9 +12,9 @@ Written 22 December 2026, when the work moved to a new computer.
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
 | Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
-| Website code | **Not started.** No packages installed, no app yet |
+| Website code | **Task 1 built** (app runs, test database, account and upload rules) on branch `foundation`, waiting for review. Tasks 2 to 9 not started |
 
-**Next action:** Task 1 of `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md`.
+**Next action:** Task 2 of `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md`.
 
 ## Setting up the new computer
 
@@ -38,7 +38,7 @@ To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` a
 
 The plan has the full steps and tests.
 
-- [ ] **Task 1.** App running locally, with a test database, account rules and upload rules
+- [x] **Task 1.** App running locally, with a test database, account rules and upload rules
 - [ ] **Task 2.** Private preview link, with uploads working. Needs Justin's Vercel and Neon accounts
 - [ ] **Task 3.** Dates, job order and the "currently" line
 - [ ] **Task 4.** Encrypted backups, with one real restore

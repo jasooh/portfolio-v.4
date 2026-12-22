@@ -1,3 +1,40 @@
-# graft's local graph cache — regenerable, not committed (run `graft build`).
+# graft's local graph cache: regenerable, not committed (run `graft build`).
 /graft/
 .superpowers/
+
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+/build
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# local files
+.DS_Store
+*.pem
+npm-debug.log*
+.idea/
+.vscode/
+
+# env files: never commit
+.env
+.env.*
+!.env.example
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# local uploads
+/media
