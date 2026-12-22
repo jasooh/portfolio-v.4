@@ -19,10 +19,10 @@ Written 22 December 2026, when the work moved to a new computer.
 ## Setting up the new computer
 
 1. Install Git, Node 24 (`24.22.3` or later in 24) and Claude Code. Sign in to GitHub with `gh auth login`.
-2. Get the project. The latest work is on `feat/favicons`, not `main`:
+2. Get the project:
 
    ```
-   git clone -b feat/favicons https://github.com/jasooh/portfolio-v.4.git
+   git clone https://github.com/jasooh/portfolio-v.4.git
    cd portfolio-v.4
    claude
    ```
@@ -70,7 +70,6 @@ The plan has the full steps and tests.
 
 **Any time**
 - The repo is **public**, but the approved plan says private until launch. Keep it or change it?
-- Should `feat/favicons` be merged into `main`?
 
 **Before plan 3**
 - A GitHub token, a Spotify developer app, and Spotify Premium
