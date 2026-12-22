@@ -12,9 +12,9 @@ Written 22 December 2026, when the work moved to a new computer.
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
 | Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
-| Website code | **Task 1 built** (app runs, test database, account and upload rules) on branch `foundation`, waiting for review. Tasks 2 to 9 not started |
+| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. The Payload Task 1 code is still on branch `foundation` and the new Task 1 removes it |
 
-**Next action:** Task 2 of `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md`.
+**Next action:** Task 1 of the rewritten `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md` (swap Payload for the Sanity Studio). Justin should read the rewritten plan first.
 
 ## Setting up the new computer
 
@@ -35,8 +35,8 @@ To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` a
 ## Running it locally
 
 1. `source ~/.nvm/nvm.sh && nvm use 24`, then `npm install`.
-2. Copy `.env.example` to `.env.local` and fill in the names (the file is ignored by Git). `DATABASE_URL` points at a local Docker Postgres 17 on port 54330, database `portfolio`, user `portfolio`.
-3. Start the database container, then `npm run dev` and open `http://localhost:3000/admin`.
+2. Copy `.env.example` to `.env.local` and fill in the names (the file is ignored by Git). `NEXT_PUBLIC_SANITY_PROJECT_ID` and `NEXT_PUBLIC_SANITY_DATASET` (`development`) come from the Sanity project Justin makes in Task 2.
+3. `npm run dev`, then open `http://localhost:3000/studio`.
 
 ## What's left
 
@@ -44,12 +44,12 @@ To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` a
 
 The plan has the full steps and tests.
 
-- [x] **Task 1.** App running locally, with a test database, account rules and upload rules
-- [ ] **Task 2.** Private preview link, with uploads working. Needs Justin's Vercel and Neon accounts
+- [ ] **Task 1.** Remove Payload, add the Sanity Studio at `/studio`, with upload rules (the Payload version of Task 1 was built and reviewed, then replaced)
+- [ ] **Task 2.** Private preview link, with uploads working. Needs Justin's Sanity and Vercel accounts
 - [ ] **Task 3.** Dates, job order and the "currently" line
 - [ ] **Task 4.** Encrypted backups, with one real restore
 - [ ] **Task 5.** Every field Justin can edit
-- [ ] **Task 6.** Site data, rebuild on save, draft preview
+- [ ] **Task 6.** Site data, rebuild on publish, draft preview
 - [ ] **Task 7.** Content moved from the current site
 - [ ] **Task 8.** The scroll page and shareable links, unstyled
 - [ ] **Task 9.** Justin tries it without help
@@ -120,7 +120,7 @@ These were tried and settled with Justin. Don't reopen them unless Justin does.
 
 ## Good to know
 
-- Facts checked on 22 December 2026: Payload 3.97.0 works with Next 16.5.3 and React 19.3.1. Payload 4 is in beta, so stay on 3 until after launch.
+- Facts checked on 22 December 2026: `sanity` 7.1.0 and `next-sanity` 13.5.2 accept Next 16 and React 19.3. Sanity's free plan has public datasets only, 3 days of history and probably 2 datasets (confirm at setup).
 - Spotify needs the app owner to have Premium, and its login ends after 6 months. It refuses `localhost`, so use `127.0.0.1`.
-- Neon's free plan keeps 6 hours of history. Vercel Blob blocks files for 30 days if its free limit is passed.
+- Spotify's login and saved answers go in Upstash Redis (plan 3), because Sanity's free datasets are public.
 - `graft/` isn't in the repo. It's a local cache and isn't needed.

@@ -1,14 +1,14 @@
-# Portfolio plan 1: foundation, content and links
+# Portfolio plan 1: foundation, content and links (Sanity)
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A working, unstyled portfolio on a private preview link: every job and project editable in `/admin`, every shareable link working, backups proven.
+**Goal:** A working, unstyled portfolio on a private preview link: every job and project editable in `/studio`, every shareable link working, backups proven.
 
-**Architecture:** One Next.js app holds the public site and the Payload editor. Sections receive plain data from `src/lib/content.ts` and never import Payload. The scroll lives in a shared layout, and job and project details are the pages inside it.
+**Architecture:** One Next.js app holds the public site and the Sanity Studio at `/studio`. Sections receive plain data from `src/lib/content.ts` and never import Sanity. The scroll lives in a shared layout, and job and project details are the pages inside it. Content and pictures live in Sanity's hosted store.
 
-**Tech Stack:** Next.js, React, TypeScript, Payload, Neon Postgres, Vercel Blob, Vitest, Playwright, axe.
+**Tech Stack:** Next.js, React, TypeScript, Sanity Studio and `next-sanity`, Vitest, Playwright, axe. (Upstash Redis arrives in plan 3.)
 
-**Spec:** `docs/2026-12-22-portfolio-architecture.md` (placed there in Task 1). "Spec §5" below means its section 5.
+**Spec:** `docs/2026-12-22-portfolio-architecture.md`. "Spec §5" below means its section 5. This plan replaces the earlier Payload version: Task 1 of that version is already committed, and Task 1 below removes it.
 
 ## The three plans
 
@@ -16,92 +16,83 @@
 |---|---|---|
 | **1 (this one)** | 1 to 3 | Everything works, unstyled, on a private link |
 | 2: Look | 4 | The mockup's look on the real site, on computers and phones |
-| 3: Services and launch | 5 to 7 | GitHub, Spotify, speed, link previews, real phones, live domain |
+| 3: Services and launch | 5 to 7 | GitHub, Spotify, Redis, speed, link previews, real phones, live domain |
 
-Plans 2 and 3 are written when the plan before them is finished, so they build on code that exists. These parts of the spec wait for them on purpose: all styling and motion (2); GitHub, Spotify, the service status on the editor's front page, analytics, link preview images, sitemap, structured data, speed targets, README and launch (3).
+Plans 2 and 3 are written when the plan before them is finished. These parts of the spec wait for them on purpose: all styling and motion (2); GitHub, Spotify, Upstash Redis, the Studio's service status page, analytics, link preview images, sitemap, structured data, speed targets, README and launch (3).
 
 ## Global Constraints
 
-- Node `24.x`, at least `24.22.3`. Payload also accepts `>=26.13.1`, but not older 26 versions.
-- Exact versions, no `^`: every `payload` and `@payloadcms/*` package `3.97.0`; `next` `16.5.3`; `react` and `react-dom` `19.3.1`; `embedded-postgres` `17.12.0-beta.19`. TypeScript stays on the version in Payload's 3.97.0 blank template.
+- Node `24.x`, at least `24.22.3`.
+- Exact versions, no `^`: `next` `16.5.3`; `react` and `react-dom` `19.3.1`; `sanity` `7.1.0`; `next-sanity` `13.5.2`; `@sanity/vision` `7.1.0`; `@sanity/image-url` `2.2.0`; `@sanity/orderable-document-list` `3.0.3`; `@portabletext/react` `8.0.2`. These were the latest on 22 December 2026. If an install refuses a peer version, stop and report; don't loosen a pin. TypeScript stays at `5.7.3`. `styled-components` is a Studio peer: install the version `sanity` asks for, pinned.
 - Package manager is npm. Commit `package-lock.json`.
 - No Tailwind, no animation library. This plan adds only the CSS needed to make things usable.
 - Text is stored with normal capitalisation. Lowercase and capitals are CSS only.
-- Files in `src/sections/` never import from `payload`, `@payloadcms/*` or `payload-types`.
-- Keys never go in the code, chat or logs. Justin types them into Vercel, GitHub or `.env.local`. `.env.example` lists names only.
-- The database schema updates itself only when `NODE_ENV === 'development'`. Everywhere else uses migrations.
-- Any task that changes a collection or global also runs `npm run payload migrate:create <name>` and commits the result.
-- Creating a GitHub repo, pushing, or creating anything on Vercel or Neon needs Justin's go-ahead at that moment.
+- Files in `src/sections/` never import from `sanity`, `next-sanity` or `@sanity/*`.
+- Keys never go in the code, chat or logs. Justin types them into Vercel, GitHub or `.env.local`. `.env.example` lists names only and is updated in the same commit as any code that reads a new variable (`CLAUDE.md`).
+- Public reads never include drafts. Only the draft-mode path may use the read token.
+- Tests and the browser suite never touch the real `development` or `production` dataset.
+- Creating a GitHub repo, pushing, or creating anything on Sanity, Vercel or Upstash needs Justin's go-ahead at that moment.
 
 ## Review Focus
 
 1. A job's slug changes or it's unpublished: the old link gives the 404 page, and nothing else links to it. (Task 8)
 2. A job starts in the future: it doesn't fill the "currently" line until its start month. (Task 3)
-3. A picture still in use is deleted: the job or project falls back to having no picture, and the page still loads. (Task 6)
+3. A picture is deleted or its reference is empty: the job or project falls back to having no picture, and the page still loads. (Task 6)
 4. Only one job or project is published: its details show no neighbours, and the arrow keys do nothing. (Task 8)
-5. A link is typed without `https://`, or starts with `javascript:`: the editor refuses it with a clear message. (Task 5)
+5. A link is typed without `https://`, or starts with `javascript:`: the Studio refuses it with a clear message. (Task 5)
 
 ## Files
 
 | File | Responsibility |
 |---|---|
-| `src/payload.config.ts` | Joins collections, globals, database, Blob |
-| `src/access.ts` | Who can read and write |
-| `src/collections/{Users,Media,Documents,Jobs,Projects}.ts` | One collection each |
-| `src/globals/{Site,More}.ts` | Settings |
-| `src/fields/{validate,details}.ts` | Shared field rules, and the rich text setup |
-| `src/hooks/{revalidate,limitFile}.ts` | Rebuild on save, file size limit |
+| `sanity.config.ts` | Studio setup: project, dataset, plugins, schema |
+| `src/sanity/env.ts` | Reads and checks `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` |
+| `src/sanity/client.ts` | The Sanity client, for reads |
+| `src/sanity/schema/{job,project,site,more,details}.ts` | One document or field type each |
+| `src/sanity/{validate,assets}.ts` | Shared field rules, and picture and file rules |
 | `src/lib/dates.ts` | Months, sorting, the "currently" line |
-| `src/lib/content.ts` | The only place that turns Payload data into plain data |
+| `src/lib/content.ts` | The only place that turns Sanity data into plain data |
 | `src/sections/*` | Name, Work, Projects, More, Contact, Menu, Details |
 | `src/app/(site)/*` | The scroll layout and the pages inside it |
-| `scripts/{set-password,seed,backup-files,restore}.ts` | Jobs run by hand or by GitHub |
+| `src/app/studio/[[...tool]]/page.tsx` | The Studio |
+| `src/app/api/{revalidate,draft-mode/enable,draft-mode/disable}/route.ts` | Rebuild on publish, draft preview |
+| `scripts/{seed,restore,check-dataset}.ts` | Jobs run by hand or by GitHub |
 
 ---
 
-### Task 1: An app that runs, with a real test database
+### Task 1: Swap Payload for an app that runs with the Studio
 
-**Files:** Create the app files from Payload's `templates/blank` at tag `v3.97.0`, plus `src/access.ts`, `src/collections/{Users,Media,Documents}.ts`, `src/hooks/limitFile.ts`, `src/migrations/`, `tests/setup/database.ts`, `tests/int/access.test.ts`, `tests/int/media.test.ts`, `vitest.config.mts`, `.nvmrc`, `.env.example`, `.github/workflows/checks.yml`.
+Payload is committed from the earlier plan and must go. Nothing from it is kept except the Next.js app shell, the favicons, the tidy repo and `checks.yml`.
+
+**Files:** Delete `src/payload.config.ts`, `src/payload-types.ts`, `src/access.ts`, `src/collections/`, `src/hooks/`, `src/migrations/`, `src/app/(payload)/`, `tests/int/`, `tests/setup/database.ts`. Modify `package.json`, `package-lock.json`, `next.config.ts`, `vitest.config.mts`, `.env.example`, `.github/workflows/checks.yml`, `CLAUDE.md`, `docs/HANDOFF.md`, `.gitignore`. Create `sanity.config.ts`, `src/sanity/env.ts`, `src/sanity/client.ts`, `src/sanity/assets.ts`, `src/app/studio/[[...tool]]/page.tsx`, `tests/unit/assets.test.ts`, `tests/unit/env.test.ts`.
 
 **Produces:**
-- `anyone: Access`, `signedIn: Access`, `publishedOrSignedIn: Access` in `src/access.ts`
-- `limitFile(maxBytes: number): CollectionBeforeValidateHook`
-- Collections `users`, `media` (with required `alt`) and `documents`
-- `getTestPayload(): Promise<Payload>` in `tests/setup/database.ts`
-- Scripts: `dev`, `build`, `vercel-build`, `test`, `test:e2e`, `typecheck`, `lint`, `payload`
+- `checkAsset(file: { mimeType: string; size: number }, kind: 'picture' | 'resume'): true | string`, in `src/sanity/assets.ts`
+- `readEnv(source: Record<string, string | undefined>): { projectId: string; dataset: 'development' | 'production' }`, in `src/sanity/env.ts`. It throws a message naming the missing variable.
+- A Studio at `/studio` that loads
+- Scripts: `dev`, `build`, `test`, `test:e2e`, `typecheck`, `lint`
 
-- [ ] **Step 1: Tidy the reference files.** Move `mockup/docs/2026-12-22-portfolio-architecture.md` to `docs/`, and `mockup/index.html` with `mockup/assets/` to `reference/mockup/`. Move `extract-tattoo.py` and `trace-tattoo.py` to `reference/`. Delete the leftovers listed at the end of `docs/HANDOFF.md`; Git history keeps them. Update the paths in `CLAUDE.md` and `docs/HANDOFF.md`, then open the moved mockup and check that it still loads.
-- [ ] **Step 2: Check Node.** Run `node --version`. Expected: `v24.22.3` or later in 24. If not, ask Justin before installing it.
-- [ ] **Step 3: Start a branch.** The repo already exists. Create branch `foundation` from `main`. Commit the tidied files.
-- [ ] **Step 4: Add the template,** changed as follows: Postgres instead of MongoDB (`postgresAdapter` from `@payloadcms/db-postgres`, `push: process.env.NODE_ENV === 'development'`, `migrationDir: src/migrations`), `graphQL: { disable: true }` with the two GraphQL routes deleted, `my-route` and the sample frontend and tests removed, `(frontend)` renamed `(site)`. `vercel-build` is `payload migrate && next build`. `.nvmrc` is `24`. Keep the existing `src/app/favicon.ico`, `icon.svg` and `apple-icon.png`: Next.js adds them to every page by itself, so don't let the template replace them.
-- [ ] **Step 5: Write the test database.** `tests/setup/database.ts` is Vitest's global setup. It starts `embedded-postgres` on a free port in a temp folder, sets `DATABASE_URL` and a random `PAYLOAD_SECRET`, runs `payload migrate`, and stops and deletes it afterwards. This also proves the migrations on every run.
-- [ ] **Step 6: Write the failing tests.**
+- [ ] **Step 1: Remove Payload.** Delete the listed files and every `@payloadcms/*`, `payload`, `embedded-postgres` and `dotenv` entry that nothing else uses. Remove `withPayload` from `next.config.ts`, and the `vercel-build`, `payload` and `generate:*` scripts. Run `npm install`. Expected: no `payload` anywhere in `package.json` or `npm ls`.
+- [ ] **Step 2: Write the failing tests.**
 
 ```ts
-// access.test.ts: all calls use overrideAccess: false
-it('refuses a visitor reading users', async () => {
-  await expect(payload.find({ collection: 'users', overrideAccess: false })).rejects.toThrow()
-})
-it('refuses creating a second account, even when signed in', async () => {
-  await expect(payload.create({ collection: 'users', data: second, user, overrideAccess: false })).rejects.toThrow()
-})
-it('locks the account after 5 wrong passwords, even for the right one', async () => {
-  for (let i = 0; i < 5; i++) await expect(login('wrong')).rejects.toThrow()
-  await expect(login(rightPassword)).rejects.toThrow(/locked/i)
-})
-// media.test.ts
-it('accepts png, jpeg, webp and avif')            // resolves with a url
-it('refuses svg')                                  // rejects
-it('refuses pdf in media, accepts it in documents')
-it('refuses a picture over 10 MB')                 // message contains "10 MB"
-it('refuses a picture without alt text')
+// assets.test.ts
+it('accepts png, jpeg, webp and avif pictures up to 10 MB')       // checkAsset(...,'picture') === true
+it('refuses svg and gif pictures')                                 // returns a string
+it('refuses a picture over 10 MB, and the message contains "10 MB"')
+it('accepts a pdf resume, refuses a pdf as a picture and a picture as the resume')
+// env.test.ts
+it('returns the project id and dataset')
+it('throws naming NEXT_PUBLIC_SANITY_PROJECT_ID when it is missing')
+it('refuses a dataset other than development or production')
 ```
 
-- [ ] **Step 7: Run `npm test`.** Expected: FAIL, because the rules don't exist yet.
-- [ ] **Step 8: Implement.** `users`: `auth: { maxLoginAttempts: 5, lockTime: 600_000 }`, `create` and `delete` return `false`, everything else `signedIn`. `media` and `documents`: `read: anyone`, writes `signedIn`, `mimeTypes` as in Spec §7. `media` keeps the focal point selector on, which needs `imageSizes` set: one size, `thumb`, 480 wide. `limitFile` checks `data.filesize`, so it also covers files the browser sends straight to Blob.
-- [ ] **Step 9: Create the first migration,** then run `npm test`, `npm run typecheck`, `npm run lint`. Expected: all pass.
-- [ ] **Step 10: Add `checks.yml`:** the same three commands on every pull request, Node from `.nvmrc`.
-- [ ] **Step 11: Commit** `feat: payload app with tested accounts and uploads`.
+- [ ] **Step 3: Run `npm test`.** Expected: FAIL, modules not found.
+- [ ] **Step 4: Install Sanity** at the pinned versions in Global Constraints. Implement `checkAsset` and `readEnv`. The size rule is 10 MB (`10 * 1024 * 1024`), and the picture types are exactly `image/png`, `image/jpeg`, `image/webp`, `image/avif`.
+- [ ] **Step 5: Add the Studio.** `sanity.config.ts` takes its project and dataset from `readEnv`, with `basePath: '/studio'`, `structureTool`, `visionTool` and an empty schema for now. The page at `src/app/studio/[[...tool]]/page.tsx` uses `NextStudio` from `next-sanity/studio`, with `dynamic = 'force-static'` and the metadata and viewport exports `next-sanity` provides. `/studio` gets `X-Robots-Tag: noindex` in `next.config.ts`. Until Justin has made the Sanity project, use a fake project id in `.env.local`: the page should load its sign-in screen, not crash.
+- [ ] **Step 6: Update the housekeeping.** `.env.example` lists `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `SANITY_API_READ_TOKEN`, `SANITY_WEBHOOK_SECRET` (names only, each with a one-line comment). Remove the Payload and Postgres names, and the Docker note, from `.env.example` and `docs/HANDOFF.md`. Replace the Payload lines in `CLAUDE.md`. Add `.sanity/` to `.gitignore`. `checks.yml` still runs `npm test`, `npm run typecheck`, `npm run lint`, with Node from `.nvmrc` and `npm ci`.
+- [ ] **Step 7: Run `npm test`, `npm run typecheck`, `npm run lint`, then `npm run build` with a dummy project id.** Expected: all pass. Run `npm run dev` and confirm `/` returns 200 and `/studio` returns the sign-in screen.
+- [ ] **Step 8: Commit** `refactor: replace payload with sanity studio`.
 
 ---
 
@@ -109,31 +100,23 @@ it('refuses a picture without alt text')
 
 This proves the riskiest part of the stack, so it comes before any content work.
 
-**Files:** Modify `src/payload.config.ts`, `next.config.ts`, `.env.example`. Create `scripts/set-password.ts`, `tests/int/set-password.test.ts`.
+**Files:** Modify `next.config.ts`, `.env.example`, `package.json`. Create `src/app/robots.ts`, `scripts/check-dataset.ts`, `tests/unit/check-dataset.test.ts`.
 
-**Produces:** `setPassword(payload: Payload, email: string, password: string): Promise<'created' | 'updated'>`, and a working preview address.
+**Produces:** a working preview address, and `findVisibleDrafts(documents: { _id: string }[]): string[]` with `npm run check:dataset`, which fails if an anonymous request can read a draft.
 
-- [ ] **Step 1: Justin sets up the accounts:** the GitHub repo `jasooh/portfolio-v.4` exists already, but is public, so ask Justin whether to make it private; a Neon project on Postgres 17 with branches `main`, `preview` and `dev`; a Vercel Hobby project linked to the repo; two Blob stores, live and test. Justin enters `DATABASE_URL`, `PAYLOAD_SECRET` and `BLOB_READ_WRITE_TOKEN` in Vercel, with different values for Production and Preview, and puts the `dev` ones in `.env.local`. Vercel's login protection stays on for previews.
-- [ ] **Step 2: Write the failing test.**
+- [ ] **Step 1: Justin sets up the accounts:** a Sanity project (free plan) with datasets `development` and `production` (confirm on Sanity's pricing page that two are allowed); a Vercel Hobby project linked to the GitHub repo `jasooh/portfolio-v.4`, which stays public; the Studio's addresses added to the Sanity project's CORS origins with credentials allowed (`http://localhost:3000` and the Vercel addresses); a Viewer token named `portfolio-read` and a webhook secret. Justin enters `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `SANITY_API_READ_TOKEN` and `SANITY_WEBHOOK_SECRET` in Vercel (Production uses `production`, Preview uses `development`) and puts the `development` ones in `.env.local`. Vercel's login protection stays on for previews. No agent creates anything on these services.
+- [ ] **Step 2: Write the failing test** for the pure part of the check.
 
 ```ts
-it('creates the account when there is none', async () => {
-  expect(await setPassword(payload, email, 'a-long-password-1')).toBe('created')
-})
-it('updates the password and unlocks a locked account', async () => {
-  expect(await setPassword(payload, email, 'a-long-password-2')).toBe('updated')
-  await expect(login(email, 'a-long-password-2')).resolves.toBeDefined()
-})
-it('refuses a password under 14 characters')
-it('refuses a second email once an account exists')
+expect(findVisibleDrafts([{ _id: 'job-carta' }])).toEqual([])
+expect(findVisibleDrafts([{ _id: 'drafts.job-carta' }])).toEqual(['drafts.job-carta'])
 ```
 
-- [ ] **Step 3: Implement `setPassword`** and a command that asks for the email and password without showing the password. Run with `npm run payload run scripts/set-password.ts`. Expected: tests pass.
-- [ ] **Step 4: Add Blob.** `vercelBlobStorage` for `media` and `documents`, each with `disablePayloadAccessControl: true` so pictures load straight from Blob. Options: `clientUploads: true`, `alwaysInsertFields: true`, and `addRandomSuffix: true`, because `dev` and `preview` share a store and could otherwise overwrite each other's files. In `next.config.ts`, allow the Blob host in `images.remotePatterns` and set `deviceSizes: [640, 1080, 1920]`, `imageSizes: [96, 384]`. Also send `X-Robots-Tag: noindex` on every `*.vercel.app` address: once `main` is deployed, that address is public before launch. Create a migration.
-- [ ] **Step 5: Create Justin's account before anything is public.** Payload lets the first visitor to `/admin` register if there's no account. Justin runs `set-password` against `preview` and `main` before the first deploy to each.
-- [ ] **Step 6: Push and open a pull request** (with Justin's OK). Expected: checks pass, and the build log shows the migration ran before `next build`.
-- [ ] **Step 7: Check it by hand on the preview.** Sign in, upload a 9 MB JPEG and a PDF, and confirm the page sends `noindex` and each address is on `blob.vercel-storage.com` and opens. Try an 11 MB picture. Expected: refused with the 10 MB message. If the large file reaches Blob before being refused, delete it in a hook and add a test.
-- [ ] **Step 8: Commit** `feat: blob uploads and account script`.
+- [ ] **Step 3: Implement `findVisibleDrafts` and `scripts/check-dataset.ts`.** The script asks the public API with no token for every document, passes the result through `findVisibleDrafts`, and exits 1 and lists any it finds. Run `npm test`. Expected: PASS. Then, after saving one draft by hand in `development`, run `npm run check:dataset`. Expected: exits 0 and prints "no drafts visible".
+- [ ] **Step 4: Allow pictures and block indexing.** In `next.config.ts`, allow `cdn.sanity.io` in `images.remotePatterns` and set `deviceSizes: [640, 1080, 1920]`, `imageSizes: [96, 384]`. Send `X-Robots-Tag: noindex` on every `*.vercel.app` address, because `main` is public before launch. `robots.ts` disallows `/studio` and `/api`.
+- [ ] **Step 5: Push and open a pull request** (with Justin's OK). Expected: checks pass and Vercel builds a preview.
+- [ ] **Step 6: Check it by hand on the preview.** Sign in at `/studio`. Create a draft with a picture. Upload a 9 MB JPEG and a PDF. Try an 11 MB picture and an SVG. Expected: the first two work and load from `cdn.sanity.io`. If the last two are not refused, Task 5 wires `checkAsset` into the fields, so note it and re-check there. Confirm the page sends `noindex`. Note in the pull request that Sanity's API accepts any file from a script holding a write key: the limit is a Studio rule (Spec §7).
+- [ ] **Step 7: Commit** `feat: preview deploy and dataset check`.
 
 ---
 
@@ -176,26 +159,29 @@ expect(currentlyLine(null, [olderOpen, newerOpen], '2026-12')).toBe('Currently a
 
 ---
 
+---
+
 ### Task 4: Backups that are proven to restore
 
-Done early because it needs only the database from Task 2, and because Neon's free plan keeps just 6 hours of history.
+Done early because the free plan keeps only 3 days of history.
 
-**Files:** Create `.github/workflows/backup-database.yml`, `.github/workflows/backup-files.yml`, `scripts/backup-files.ts`, `scripts/restore.ts`, `docs/restore.md`. Test `tests/int/backup-files.test.ts`.
+**Files:** Create `.github/workflows/backup-text.yml`, `.github/workflows/backup-full.yml`, `scripts/restore.ts`, `docs/restore.md`. Test `tests/unit/restore.test.ts`.
 
-**Produces:** `backupFiles(databaseUrl: string, blobBaseUrl: string, outDir: string): Promise<{ saved: number; failed: string[] }>`
+**Produces:** `canRestoreInto(counts: Record<string, number>): true | string`, which refuses a dataset that already has content, and `npm run restore -- <file> <dataset>`.
 
-- [ ] **Step 1: Justin makes the keys.** Install `age` and the Postgres 17 command line tools (with Justin's OK), and run `age-keygen`. The private key goes in Justin's password manager. GitHub gets the plain setting `BLOB_BASE_URL` and two secrets: `BACKUP_PUBLIC_KEY`, and `BACKUP_DATABASE_URL` for a Neon role on `main` that can only read.
-- [ ] **Step 2: Write the failing test** against a small local file server.
+- [ ] **Step 1: Justin makes the keys.** Install `age` (with Justin's OK) and run `age-keygen`. The private key goes in Justin's password manager. In Sanity, make a Viewer token named `portfolio-backup`. GitHub gets the plain settings `SANITY_PROJECT_ID` and `SANITY_DATASET=production`, and two secrets: `BACKUP_PUBLIC_KEY` and `SANITY_BACKUP_TOKEN`.
+- [ ] **Step 2: Write the failing test.**
 
 ```ts
-expect(await backupFiles(databaseUrl, serverUrl, dir)).toEqual({ saved: 2, failed: [] })
-// one file missing: still saves the rest, lists the missing one, and the command exits with code 1
+expect(canRestoreInto({})).toBe(true)
+expect(canRestoreInto({ job: 2 })).toMatch(/not empty/i)
+expect(canRestoreInto({ 'sanity.imageAsset': 1 })).toMatch(/not empty/i)
 ```
 
-- [ ] **Step 3: Implement.** It reads `prefix` and `filename` from `media` and `documents` and adds them to the store's public address, because Payload may work out `url` on read instead of storing it. GitHub never needs the Blob key. Run the test. Expected: PASS.
-- [ ] **Step 4: Add the two workflows,** both also startable by hand. Database: Mondays 08:00 UTC, `pg_dump --format=custom` with version 17 tools, piped straight into `age`, kept 90 days. Files: 1st of the month 09:00 UTC, tar piped into `age`, kept 62 days, so about two copies exist. Set `pipefail`, and fail if the output is under 1 KB, so an empty backup can't pass.
-- [ ] **Step 5: Write `restore.ts` and `docs/restore.md`.** `restore.ts <file> <target url>` unlocks and restores a copy. It refuses a target that already has tables, so it can't overwrite the live site.
-- [ ] **Step 6: Do a real restore.** Run the backup by hand, download it, and restore it into an empty Neon branch. Expected: row counts for `users` and `media` match `main`. Write the date and result in `docs/restore.md`, then delete the test branch.
+- [ ] **Step 3: Implement `canRestoreInto` and `restore.ts`.** The script decrypts with a key file Justin names, counts documents by type in the target dataset, refuses unless `canRestoreInto` is `true` and the target is not `production`, then runs `sanity dataset import`. Run the test. Expected: PASS.
+- [ ] **Step 4: Add the two workflows,** both also startable by hand. Text: Mondays 08:00 UTC, `sanity dataset export production --no-assets`, then `age`, kept 90 days. Full: 1st of the month 09:00 UTC, the same with assets, kept 62 days so about two copies exist. Set `pipefail`, and fail if the file is under 1 KB, so an empty backup can't pass.
+- [ ] **Step 5: Write `docs/restore.md`** with the plain steps: download, unlock, restore into an empty dataset, check counts.
+- [ ] **Step 6: Do a real restore.** Run the full backup by hand, download it, and restore it into `development` after emptying it (with Justin's OK, since `development` holds test content). Expected: document counts by type match `production`. Write the date and result in `docs/restore.md`.
 - [ ] **Step 7: Commit** `feat: encrypted backups with a tested restore`.
 
 GitHub runs scheduled jobs only from `main`, so merge Tasks 1 to 4 (with Justin's OK) once they pass.
@@ -204,20 +190,20 @@ GitHub runs scheduled jobs only from `main`, so merge Tasks 1 to 4 (with Justin'
 
 ### Task 5: Everything Justin can edit
 
-**Files:** Create `src/collections/{Jobs,Projects}.ts`, `src/globals/{Site,More}.ts`, `src/fields/{validate,details}.ts`. Test `tests/unit/validate.test.ts`, `tests/int/collections.test.ts`.
+**Files:** Create `src/sanity/schema/{job,project,site,more,details}.ts`, `src/sanity/schema/index.ts`, `src/sanity/validate.ts`. Modify `sanity.config.ts`. Test `tests/unit/validate.test.ts`, `tests/unit/schema.test.ts`.
 
-**Consumes:** `isMonth`, access rules, `media`, `documents`.
+**Consumes:** `isMonth` (Task 3), `checkAsset` (Task 1).
 
-**Produces:** these exact field names, which Tasks 6 and 7 rely on.
+**Produces:** these exact field names, which Tasks 6 and 7 rely on. Document types are `job` and `project`. `site` and `more` are singletons (fixed IDs `site` and `more`, hidden from "create new").
 
-| Where | Fields |
+| Type | Fields |
 |---|---|
-| `jobs` | `company`, `shortName`, `slug`, `role`, `start`, `end`, `summary`, `stack` (text, many), `picture`, `details` |
-| `projects` | `name`, `shortName`, `slug`, `year` (number), `summary`, `stack`, `picture`, `links[]{label,url}`, `details`; `orderable: true` |
-| `site` | `name`, `phrases[]{text}`, `status`, `currently`, `email`, `github`, `linkedin`, `webring`, `resume` (to `documents`), `searchTitle`, `searchDescription` |
+| `job` | `company`, `shortName`, `slug`, `role`, `start`, `end`, `summary`, `stack` (array of strings), `picture` (image with hotspot and required `alt`), `details` |
+| `project` | `name`, `shortName`, `slug`, `year` (number), `summary`, `stack`, `picture`, `links[]{label,url}`, `details`, plus the orderable plugin's `orderRank` |
+| `site` | `name`, `phrases[]` (strings), `status`, `currently`, `email`, `github`, `linkedin`, `webring`, `resume` (file), `searchTitle`, `searchDescription` |
 | `more` | `blurb`, `stats[]{value,label}`, `stack[]{group,items}`, `showCommits`, `showSpotify` |
 
-Validators, each returning `true` or a message: `validateMonth`, `validateEnd(end, start)`, `validateUrl`, `validateSlug`. Also `toSlug(name: string): string`.
+Validators, each returning `true` or a message: `validateMonth`, `validateEnd(end, start)`, `validateUrl`. Also `toSlug(name: string): string`. Limits are exported constants: `SHORT_NAME_MAX = 12`, `JOB_SUMMARY_MAX = 140`, `PROJECT_SUMMARY_MAX = 160`, `LINKS_MAX = 3`, `STATS_MAX = 8`.
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -229,31 +215,32 @@ expect(validateUrl('example.com')).toBe('Start the address with https://')
 expect(validateUrl('javascript:alert(1)')).toBe('Start the address with https://')
 expect(validateEnd('2025-01', '2025-05')).toBe("The end month can't be before the start month.")
 expect(validateMonth('Jan 2026')).toBe('Write the month like 2026-01.')
-// collections.test.ts
-it('refuses publishing a job without a summary, but saves it as a draft')
+// schema.test.ts: run each type's validation over sample documents with Sanity's validateDocument
+it('refuses publishing a job without a summary')
 it('refuses a 13 character short name, a 141 character job summary and a 161 character project summary')
-it('refuses two jobs with the same slug')
 it('refuses a fourth project link and a ninth fun stat')
-it('hides drafts and old versions from visitors')   // find and findVersions, overrideAccess: false
-it('keeps 10 versions of a job')                    // save 12 times, expect 10
+it('exposes exactly the field names in the table above')
+it('allows only h3 and h4, bold, italic, links, lists and the four blocks in details')
+it('requires alt text on every picture, including those inside details')
+it('refuses an svg or an 11 MB picture and a non-pdf resume, using checkAsset')
 ```
 
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Jobs and projects use `versions: { drafts: true, maxPerDoc: 10 }`, `read: publishedOrSignedIn` and `readVersions: signedIn`. The slug fills from the name only when it's empty, so renaming a company never breaks a shared link. Every limit has an `admin.description` that explains why it exists. The short name one says: `12 characters at most. Words over 10 letters may be cut on phones.`
-- [ ] **Step 4: Set up rich text** in `details.ts`: `lexicalEditor` with exactly headings (h3, h4), bold, italic, links (using `validateUrl`), bulleted and numbered lists, and blocks `picture {image, caption}`, `picturePair {left, right, caption}`, `quote {text}`, `code {language, code}`. Remove every other default feature.
-- [ ] **Step 5: Create the migration, run all tests.** Expected: PASS.
+- [ ] **Step 3: Implement the schema.** Sanity documents have drafts by default, so nothing extra turns drafts on. The slug uses `slug` with `source` set to the company or name and `toSlug`, fills only when empty so renaming never breaks a shared link, and is unique within its type. Every limit has a `description` that explains why it exists. The short name one says: `12 characters at most. Words over 10 letters may be cut on phones.` `start` and `end` are text with `validateMonth` and `validateEnd`. Pictures and the resume call `checkAsset` from a custom validation that reads the uploaded asset's `mimeType` and `size`. The Studio structure lists projects with `orderableDocumentListDeskItem`.
+- [ ] **Step 4: Set up the details field** in `details.ts` as Portable Text with exactly: styles `normal`, `h3`, `h4`; decorators bold and italic; a link annotation using `validateUrl`; bulleted and numbered lists; and blocks `picture {image, alt, caption}`, `picturePair {left, right, caption}`, `quote {text}`, `code {language, code}`. Remove every other default.
+- [ ] **Step 5: Run all tests and `npm run typecheck`.** Expected: PASS. Open `/studio` and create a job and a project by hand. If Task 2's 11 MB and SVG checks were not refused before, confirm they are now.
 - [ ] **Step 6: Commit** `feat: jobs, projects and settings`.
 
 ---
 
-### Task 6: Plain data for the site, rebuilt on save
+### Task 6: Plain data for the site, rebuilt on publish
 
-**Files:** Create `src/lib/content.ts`, `src/lib/types.ts`, `src/hooks/revalidate.ts`, `src/app/(site)/preview/route.ts`. Modify the collections and globals to use them. Test `tests/int/content.test.ts`, `tests/int/revalidate.test.ts`.
+**Files:** Create `src/lib/content.ts`, `src/lib/types.ts`, `tests/fixtures/content.ts`, `src/app/api/revalidate/route.ts`, `src/app/api/draft-mode/{enable,disable}/route.ts`. Modify `sanity.config.ts` (draft preview). Test `tests/unit/content.test.ts`, `tests/unit/revalidate.test.ts`.
 
 **Produces:**
 
 ```ts
-export type Picture = { url: string; width: number; height: number; alt: string; focalX: number; focalY: number }
+export type Picture = { url: string; width: number; height: number; alt: string; hotspotX: number; hotspotY: number }
 export type Job = { slug: string; company: string; shortName: string; role: string; start: Month; end: Month | null; summary: string; stack: string[]; picture: Picture | null }
 export type Project = { slug: string; name: string; shortName: string; year: number; summary: string; stack: string[]; picture: Picture | null; links: { label: string; url: string }[] }
 export type SiteInfo = { name: string; phrases: string[]; status: string | null; currently: string | null; email: string | null; github: string | null; linkedin: string | null; webring: string | null; hasResume: boolean; searchTitle: string; searchDescription: string }
@@ -263,53 +250,60 @@ getJobs(): Promise<Job[]>                 // newest first
 getProjects(): Promise<Project[]>         // Justin's order
 getSite(): Promise<SiteInfo>              // currently already worked out
 getMore(): Promise<More>
-getJobDetails(slug: string, draft: boolean): Promise<{ job: Job; body: SerializedEditorState | null } | null>
-getProjectDetails(slug: string, draft: boolean): Promise<{ project: Project; body: SerializedEditorState | null } | null>
+getJobDetails(slug: string, draft: boolean): Promise<{ job: Job; body: PortableTextBlock[] | null } | null>
+getProjectDetails(slug: string, draft: boolean): Promise<{ project: Project; body: PortableTextBlock[] | null } | null>
 getResumeUrl(): Promise<string | null>
+tagsFor(type: 'job' | 'project' | 'site' | 'more'): string[]   // cache tags the pages of that type use
 ```
 
-- [ ] **Step 1: Write the failing tests.**
+`content.ts` reads `process.env.CONTENT_SOURCE`: `fixture` loads `tests/fixtures/content.ts` (a few jobs, projects, settings and one draft, for the browser suite); anything else uses Sanity.
+
+- [ ] **Step 1: Write the failing tests** with the Sanity client replaced by a fake that returns raw documents.
 
 ```ts
 it('returns published jobs only, newest first')
-it('returns projects in dragged order')
-it('returns picture: null after the picture is deleted, and still returns the job')
+it('returns projects in dragged order (by orderRank)')
+it('returns picture: null when the picture or its asset is missing, and still returns the job')
 it('returns null for an unknown slug, and for a draft unless draft is true')
 it('leaves out empty stack groups and blank phrases')
 it('returns usable defaults when nothing has been filled in')  // name '', phrases [], no throw
+it('never asks for drafts unless draft is true')                // public reads use the published perspective
 // revalidate.test.ts, with next/cache mocked
-it('rebuilds after publish, unpublish, delete of a published item, and saving a setting')  // revalidatePath('/', 'layout')
-it('does not rebuild when only a draft is saved')
-it('does not rebuild when context.skipRebuild is true')        // used by scripts
+it('rejects a request with a bad signature, with 401')
+it('revalidates the tags for the changed type after publish, unpublish or delete')
+it('revalidates every tag when a setting changes')
 ```
 
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** Reads use `overrideAccess: false` unless `draft` is true, so a mistake here can't leak a draft. Wrap reads in React `cache`.
-- [ ] **Step 4: Add draft preview.** `/preview?type=work|projects&slug=` checks the Payload login with `payload.auth`, turns on Next's draft mode, and redirects to the item. Anyone else gets 401. An unknown `type` gets 400, so it can't redirect elsewhere. Set `admin.preview` on both collections. Test all three outcomes.
-- [ ] **Step 5: Run all tests.** Expected: PASS. **Commit** `feat: site data, rebuild on save, draft preview`.
+- [ ] **Step 3: Implement.** Queries are GROQ, one constant each, using the `published` perspective for public reads, and `drafts` with `SANITY_API_READ_TOKEN` only when `draft` is true. Fetch with the cache tags from `tagsFor`. Wrap reads in React `cache`. Turn Sanity pictures into `Picture` with `@sanity/image-url`.
+- [ ] **Step 4: Add the webhook route.** It reads the raw body, checks the signature with `parseBody` from `next-sanity/webhook` and `SANITY_WEBHOOK_SECRET`, then calls `revalidateTag` for each tag from `tagsFor`. Justin adds the webhook in Sanity (URL `<preview address>/api/revalidate`, projection `{_type, "slug": slug.current}`, trigger on create, update and delete) once there is a preview address.
+- [ ] **Step 5: Add draft preview.** `defineEnableDraftMode` from `next-sanity/draft-mode` at `/api/draft-mode/enable`, using the read token, so only a request from the signed-in Studio can switch it on. `/api/draft-mode/disable` turns it off. In `sanity.config.ts`, add `presentationTool` with locations that point a job to `/work/<slug>` and a project to `/projects/<slug>`.
+- [ ] **Step 6: Run all tests.** Expected: PASS. **Commit** `feat: site data, rebuild on publish, draft preview`.
 
 ---
 
 ### Task 7: The current site's content, moved over
 
-**Files:** Create `scripts/seed.ts`, `scripts/seed/content.ts`, `scripts/seed/files/`. Test `tests/int/seed.test.ts`.
+**Files:** Create `scripts/seed.ts`, `scripts/seed/content.ts`, `scripts/seed/files/`. Test `tests/unit/seed.test.ts`.
 
-**Produces:** `seed(payload: Payload): Promise<{ created: string[]; skipped: string[] }>`
+**Produces:** `seed(client: SanityClient, content: SeedContent): Promise<{ created: string[]; skipped: string[] }>`. Run with `npm run seed`, which needs `SANITY_API_WRITE_TOKEN` in `.env.local` only (Editor role, made by Justin, never in Vercel or GitHub). Add its name to `.env.example`.
 
-- [ ] **Step 1: Collect the content** from `https://justin-abuyuan.xyz/` and the mockup into `content.ts`: 5 jobs, 3 projects, stats, stack, links, resume and pictures. Leave out the mockup's placeholder jobs, grey "your image" boxes and stand-in pictures (Spec §13). Leave out Jitto's "load time ↑ 20%" line, and list it with the open items the script prints.
-- [ ] **Step 2: Write the failing test.**
+- [ ] **Step 1: Collect the content** from `https://justin-abuyuan.xyz/` and `reference/mockup/index.html` into `content.ts`: 5 jobs, 3 projects, stats, stack, links, resume and pictures. Leave out the mockup's placeholder jobs, grey "your image" boxes and stand-in pictures (Spec §13). Leave out Jitto's "load time ↑ 20%" line, and list it with the open items the script prints.
+- [ ] **Step 2: Write the failing test** against a fake client that stores documents in memory.
 
 ```ts
-const first = await seed(payload)
-expect(first.created).toEqual(expect.arrayContaining(['jobs/carta', 'jobs/jitto', 'projects/intro-hub']))
-await payload.update({ collection: 'jobs', where: { slug: { equals: 'carta' } }, data: { summary: 'My edit.' } })
-const second = await seed(payload)
+const first = await seed(client, content)
+expect(first.created).toEqual(expect.arrayContaining(['job-carta', 'job-jitto', 'project-intro-hub']))
+await client.patch('job-carta').set({ summary: 'My edit.' }).commit()
+const second = await seed(client, content)
 expect(second.created).toEqual([])
-expect((await getJobs()).find(j => j.slug === 'carta')?.summary).toBe('My edit.')
+expect((await client.getDocument('job-carta'))?.summary).toBe('My edit.')
+// unapproved text is saved under a 'drafts.' id, not published
+// a site or more setting is filled only while its main field is empty
 ```
 
-- [ ] **Step 3: Implement.** Existing slugs are skipped, never overwritten. A setting is filled only while its main field is empty (`site.name`, `more.blurb`). Drafted text that Justin hasn't approved is saved as a draft, not published. Pass `context: { skipRebuild: true }`.
-- [ ] **Step 4: Run the tests.** Expected: PASS. Then run it on `dev`, check it in `/admin`, and run it on `preview`.
+- [ ] **Step 3: Implement.** Fixed IDs `job-<slug>` and `project-<slug>`, plus `site` and `more`, written with `createIfNotExists`. Pictures and the resume upload with `client.assets.upload` and skip if the same filename was already seeded. Draft text uses the `drafts.` ID prefix.
+- [ ] **Step 4: Run the tests.** Expected: PASS. Then, with Justin's OK, run it on `development`, check it in `/studio`, and run it on `production` only when Justin says so.
 - [ ] **Step 5: Commit** `feat: seed script for existing content`.
 
 ---
@@ -333,7 +327,7 @@ Each section takes only its own data (`Work({ jobs })`, `Projects({ projects })`
 
 - [ ] **Step 1: Write the failing `neighbours` test.** Order matches the scroll and wraps around at the ends. One item gives `{ previous: null, next: null }`. With two items, both sides show the other one. An unknown slug gives both `null`.
 - [ ] **Step 2: Implement it.** Expected: PASS.
-- [ ] **Step 3: Write the failing browser tests,** run at 1440×820 and 375×812 against a production build with seeded test data. Nothing here may use the real `dev`, `preview` or `main` database.
+- [ ] **Step 3: Write the failing browser tests,** run at 1440×820 and 375×812 against a production build with fixture content (`CONTENT_SOURCE=fixture`, Task 6). Nothing here may use the real `development` or `production` dataset.
 
 ```ts
 // scroll.spec.ts
@@ -354,7 +348,7 @@ test('panels work as plain links without JavaScript')
 test('an unknown, renamed or unpublished address gives status 404 with a link home')
 // access.spec.ts
 test('axe finds no problems on /, a job, a project and the 404 page')
-test('/admin and /api are blocked in robots.txt, and /admin sends noindex')
+test('/studio and /api are blocked in robots.txt, and /studio sends noindex')
 test('/resume.pdf redirects to the newest file, and gives 404 when there is none')
 ```
 
@@ -365,7 +359,7 @@ test('/resume.pdf redirects to the newest file, and gives 404 when there is none
   - Neighbour links use `replace`, so history holds one entry for the details, however many are visited.
   - Closing calls `router.back()` if the context says it was opened from the scroll. Otherwise it goes to `/#<kind>-<slug>` with `replace`.
   - While open, the scroll behind is `inert`, and focus starts on the title.
-- [ ] **Step 7: Add the rest.** `RichText` renders the four blocks, and skips a picture that no longer exists. `/resume.pdf` is a 307 redirect with `Cache-Control: no-store`, so a new resume shows at once. Each page has its own title and description.
+- [ ] **Step 7: Add the rest.** `RichText` (from `@portabletext/react`) renders the four blocks, and skips a picture that no longer exists. `/resume.pdf` is a 307 redirect with `Cache-Control: no-store`, so a new resume shows at once. Each page has its own title and description.
 - [ ] **Step 8: Run every check:** `npm test`, `npm run test:e2e`, `npm run typecheck`, `npm run lint`. Expected: all pass. Add `test:e2e` to `checks.yml`.
 - [ ] **Step 9: Commit** `feat: scroll page and shareable details`.
 
@@ -373,6 +367,6 @@ test('/resume.pdf redirects to the newest file, and gives 404 when there is none
 
 ### Task 9: Justin tries it
 
-- [ ] **Step 1: Deploy to the preview link** (with Justin's OK to push) and run `trail check`.
-- [ ] **Step 2: Justin does this without help:** adds a job as a draft, previews it, publishes it, sees it on the page, changes the "currently" line, uploads a new resume, reorders projects, and opens a shared link on a phone. Expected: every step works, and nothing needs explaining. Reword any field description that caused a question.
+- [ ] **Step 1: Deploy to the preview link** (with Justin's OK to push). Justin adds the revalidate webhook in Sanity if Task 6 left it pending.
+- [ ] **Step 2: Justin does this without help:** adds a job as a draft, previews it with the Studio's preview, publishes it, sees it on the page, changes the "currently" line, uploads a new resume, reorders projects, and opens a shared link on a phone. Expected: every step works, and nothing needs explaining. Reword any field description that caused a question.
 - [ ] **Step 3: Write plan 2** from what now exists.

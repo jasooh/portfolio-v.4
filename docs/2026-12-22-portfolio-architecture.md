@@ -1,6 +1,6 @@
 # Portfolio architecture plan
 
-Date: 22 December 2026. Status: waiting for Justin's approval. Nothing here is built yet.
+Date: 22 December 2026. Status: approved by Justin, then **revised the same day: the editor changed from Payload to Sanity** because Payload wouldn't run for Justin. Sections 2, 3, 5 to 9, 11 to 17 changed with it. Only the foundation work for Payload had been built, and it is being replaced.
 
 The visual reference is the mockup, `index.html`. Where this plan and the mockup disagree about looks, the mockup wins. Lines marked **(my call)** are decisions Justin hasn't discussed, so check those first.
 
@@ -22,24 +22,24 @@ This is Justin's brand as a software engineer, from now until they graduate and 
 flowchart LR
   V[Visitor] --> P[Prebuilt pages on Vercel]
   V --> S["/api/song"]
-  J[Justin] --> A["/admin (Payload)"]
-  A --> DB[(Neon Postgres)]
-  A --> B[(Vercel Blob: images, resume)]
-  DB -- on save, rebuild affected pages --> P
-  B --> P
+  J[Justin] --> A["/studio (Sanity Studio, inside the app)"]
+  A --> C[(Sanity: content, pictures, resume)]
+  C -- on publish, webhook rebuilds affected pages --> P
+  C --> P
   GH[GitHub API] -- every 6 hours --> P
   SP[Spotify API] -- at most every 5 minutes --> S
-  DB -- weekly --> BK[Encrypted backup]
+  S <--> R[(Upstash Redis: saved answers, Spotify login)]
+  C -- weekly --> BK[Encrypted backup]
 ```
 
-One Next.js app holds both the public site and the editor. Visitors get prebuilt pages, so the site stays fast and stays up even if the database is asleep or down.
+One Next.js app holds both the public site and the editor (Sanity Studio at `/studio`). Visitors get prebuilt pages, so the site stays fast and stays up even if Sanity is down.
 
 | Part | Choice | Why |
 |---|---|---|
-| App | Next.js 16.5, React 19.3, TypeScript, Node 24 | Payload 3.97 supports these versions |
-| Editor | Payload 3.97, exact version pinned | Version 4 is still in beta. Upgrade after launch, not during the build |
-| Database | Neon Postgres through `@payloadcms/db-postgres` | Works with any Postgres host, so it's easy to move **(my call)** |
-| Files | Vercel Blob, uploaded straight from the browser | Vercel functions refuse uploads over 4.5 MB |
+| App | Next.js 16.5, React 19.3, TypeScript, Node 24 | `next-sanity` 13.5 and `sanity` 7.1 accept these versions |
+| Editor | Sanity Studio 7.1, exact version pinned, embedded at `/studio` | Sanity hosts the editor's data, so nothing to run or migrate **(Justin's choice)** |
+| Content and files | Sanity's hosted content store. Pictures and the resume are Sanity assets, served from `cdn.sanity.io` | One service for text and files |
+| Saved answers | Upstash Redis, added from Vercel's Marketplace | Sanity's free plan has only public datasets, so Spotify's login and the last good GitHub and Spotify answers can't go there **(Justin's choice)** |
 | Styling | CSS Modules plus one file of shared values, no Tailwind | The mockup is already plain CSS with unusual shapes **(my call)** |
 | Motion | CSS, Web Animations and canvas, no animation library | The mockup needs nothing else, and it keeps the page light **(my call)** |
 | Fonts | League Gothic, Syncopate, Host Grotesk through `next/font` | Served from the site itself, with no request to Google |
@@ -49,8 +49,9 @@ One Next.js app holds both the public site and the editor. Visitors get prebuilt
 
 | Approach | Trade-off | Result |
 |---|---|---|
-| **Next.js + Payload in one app** | Free and fully owned, with one place to deploy. Justin looks after the database and upgrades | **Chosen by Justin** |
-| Next.js + Sanity (the current setup) | Least upkeep, since Sanity hosts the editor and content. Less control, and content lives in another company's service | Considered, then dropped for Payload |
+| **Next.js + Sanity, Studio inside the app** | Least upkeep, since Sanity hosts the content and files. Content lives in another company's service, so backups matter. Free plan keeps only 3 days of history | **Chosen by Justin** |
+| Next.js + Payload in one app | Fully owned, but Justin looks after the database and upgrades. It wouldn't run for Justin | Chosen first, dropped on 22 December |
+| Keystatic or TinaCMS (content in Git files) | Free and simple. No built-in live preview (Keystatic), or a hosted dependency (Tina) | Not chosen |
 | Content in files in the repo | Simplest and fastest. Every edit is a code change, which breaks the "update without code" goal | Ruled out |
 
 ## 3. Pages and links
@@ -61,7 +62,7 @@ One Next.js app holds both the public site and the editor. Visitors get prebuilt
 | `/work/[slug]` | The same page with that job's details open |
 | `/projects/[slug]` | The same page with that project's details open |
 | `/resume.pdf` | Always the newest resume, so old links never break |
-| `/admin` | The editor |
+| `/studio` | The editor |
 | `/api/song` | Last played songs, public and read-only |
 | `/api/spotify/connect`, `/api/spotify/callback` | Reconnect Spotify, only when signed in |
 
@@ -97,7 +98,7 @@ One Next.js app holds both the public site and the editor. Visitors get prebuilt
 
 ## 5. Content Justin can edit
 
-All limits show an explanation in the editor. "Required" means it can't be published without it.
+All limits show an explanation in the editor. "Required" means it can't be published without it. Sanity checks these while Justin types.
 
 ### Jobs
 
@@ -110,14 +111,14 @@ All limits show an explanation in the editor. "Required" means it can't be publi
 | Start month, end month | Start required. No end means "now". End can't be before start |
 | Summary | Required, 140 characters at most |
 | Stack | List of short names |
-| Picture | Optional, with a focal point for what stays visible when cropped |
+| Picture | Optional, with a hotspot for what stays visible when cropped |
 | Details | Rich text, below |
 
 Jobs sort by start month, newest first. A tie puts the later end month first.
 
 ### Projects
 
-Name, short name, slug, year, summary (160 characters at most), stack, picture with focal point, links (up to 3, each a label and an address), details, and order. Order is set by dragging **(my call)**, because the best project isn't always the newest.
+Name, short name, slug, year, summary (160 characters at most), stack, picture with hotspot, links (up to 3, each a label and an address), details, and order. Order is set by dragging, with Sanity's orderable list plugin **(my call)**, because the best project isn't always the newest.
 
 ### Rich text for details
 
@@ -132,15 +133,15 @@ The "currently" line is typed by hand. If it's empty and a published job has no 
 
 ### Publishing
 
-- Jobs and projects have drafts, a preview button and the last 10 versions. Settings go live on save.
-- Saving published content rebuilds the affected pages at once, with no redeploy.
+- Jobs and projects have drafts and a preview button. Sanity keeps 3 days of history on the free plan, so "the last 10 versions" is replaced by that, plus the weekly backups in section 9. Settings go live on save.
+- Publishing rebuilds the affected pages at once, with no redeploy: Sanity calls a signed webhook, and the site refreshes the pages that use that kind of content.
 - Uploading a new resume changes `/resume.pdf` right away.
 
 ## 6. Outside services
 
-**Rule for both:** save the last good answer in the database. If a service fails, show the saved answer. If there has never been one, hide that part. A visitor never sees an error.
+**Rule for both:** save the last good answer in Upstash Redis. If a service fails, show the saved answer. If there has never been one, hide that part. A visitor never sees an error.
 
-**Noticing a problem.** The editor's front page shows when GitHub and Spotify last updated successfully, and turns red after 3 days without a GitHub update. Otherwise an expired key could go unnoticed, because visitors keep seeing the saved answer.
+**Noticing a problem.** The Studio's front page (a custom tool) shows when GitHub and Spotify last updated successfully, and turns red after 3 days without a GitHub update. Otherwise an expired key could go unnoticed, because visitors keep seeing the saved answer.
 
 ### GitHub commits
 
@@ -155,53 +156,54 @@ The "currently" line is typed by hand. If it's empty and a published job has no 
 - The page asks `/api/song` when the section is close to the screen. That answer is shared between all visitors for 5 minutes.
 - It returns only the song, artist, cover, link and time played. "Hours ago" is worked out in the visitor's browser.
 - **Spotify needs the app's owner to have Premium.** Without it, this section shows the last saved song, or hides.
-- **Spotify logins last 6 months.** The editor's front page shows the date the login ends and a **Reconnect Spotify** button. From 14 days before, it shows a warning.
+- **Spotify logins last 6 months.** The Studio's front page shows the date the login ends and a **Reconnect Spotify** button. From 14 days before, it shows a warning.
 - Spotify only returns to addresses registered in advance, so reconnecting works on the live site and on Justin's computer (at `127.0.0.1`, since Spotify refuses `localhost`), not on preview links. Previews show sample songs.
-- The login is encrypted before it goes in the database, with a key kept in Vercel's settings.
+- The login is encrypted before it goes in Redis, with a key kept in Vercel's settings.
 - The cover links to the song on Spotify, and Spotify is named beside it.
 
 ## 7. Files and pictures
 
-- Uploads allow PNG, JPEG, WebP and AVIF up to 10 MB, plus PDF for the resume. SVG uploads are blocked, because they can carry scripts.
+- Uploads allow PNG, JPEG, WebP and AVIF up to 10 MB, plus PDF for the resume. SVG uploads are blocked in the Studio, because they can carry scripts. Sanity's API itself accepts any file type from someone holding a write key, so the limit is a Studio rule, not a wall.
 - `next/image` makes the sizes each screen needs. It uses a short fixed list of widths, to stay inside the free image limit.
-- Pictures load straight from Blob's own address, not through Payload, so they don't use up function calls.
+- Pictures load straight from `cdn.sanity.io`, so they don't use up function calls.
 - Tattoo art is part of the code, not the editor. The site uses the traced line files from the mockup.
 
 ## 8. Accounts, security and privacy
 
-- There is one account. Once it exists, nobody can sign up.
-- Five wrong passwords lock the account for 10 minutes. Use a long password from a password manager.
-- There is no email service, so a forgotten password is reset with a script run from Justin's computer **(my call)**.
-- The public can read published content only. Drafts, the user account, saved logins and service data are never public. Payload's GraphQL endpoint is off, since nothing uses it.
-- `/admin` and `/api` are hidden from search engines.
+- Sanity handles sign-in (Google, GitHub or email), not our code. Only people invited to the Sanity project can open `/studio`. Justin is the only member **(Justin's choice: one editor)**, and there is no password for us to store, lock or reset.
+- The datasets are public, which is all the free plan allows. Anyone can read **published** documents through Sanity's API, which is fine because they appear on the page anyway. Drafts are never public: reading them needs a token that lives only in Vercel's settings and `.env.local`.
+- Spotify's login and saved answers are not in Sanity. They live in Upstash Redis, encrypted where needed.
+- Sanity's GraphQL endpoint is not deployed, since nothing uses it.
+- `/studio` and `/api` are hidden from search engines.
 - Keys live in Vercel's settings, never in the code. `.env.example` lists the names without values.
 - The email address is public on the page, as it is today.
 - Vercel Web Analytics counts visits without cookies, so there is no cookie banner. Each job and project has its own address, so Justin can see which ones get opened.
 
 ## 9. Environments, deploys and backups
 
-| Where | Database (Neon branch) | Files | How the structure changes |
-|---|---|---|---|
-| Justin's computer | `dev` | Test Blob store | Payload updates it automatically |
-| Preview links | `preview` | Test Blob store | Migrations |
-| Live site | `main` | Live Blob store | Migrations |
+| Where | Sanity dataset | Notes |
+|---|---|---|
+| Justin's computer | `development` | Studio at `localhost:3000/studio` |
+| Preview links | `development` | Vercel's login protection stays on |
+| Live site | `production` | |
 
-`dev` and `preview` stay separate because Payload warns against mixing automatic updates with migrations in one database.
+The free plan allows two datasets (to be confirmed at setup), so previews and Justin's computer share `development`. Automated tests never touch either dataset: they use a fixed set of sample content.
 
-**Deploying.** Each change goes on a branch, which gets a preview link. Checks must pass before it merges. The live build runs `payload migrate`, then `next build`. If either fails, the current site stays up.
+**Deploying.** Each change goes on a branch, which gets a preview link. Checks must pass before it merges. If the build fails, the current site stays up. The Studio's structure deploys with the app, so there are no migrations.
 
-**Undoing.** Vercel can switch back to the previous version in one click. For that to be safe, a deploy may add fields but not remove ones the previous version still uses. Removals wait for a later deploy.
+**Undoing.** Vercel can switch back to the previous version in one click. A deploy may add fields but not remove ones the previous version still reads. Removals wait for a later deploy.
 
-**Backups.** Neon's free plan keeps only 6 hours of history, which isn't enough by itself.
+**Backups.** The free plan keeps only 3 days of history, so backups are the real safety net.
 
-- A GitHub Action copies the database every week and keeps each copy for 90 days.
-- A second one copies the pictures and resume every month and keeps the latest two. Keeping more could pass GitHub's free 500 MB of storage.
-- Both encrypt their copies before saving them.
-- They use a read-only database login. Justin keeps the key that unlocks the backups in a password manager, not on GitHub.
+- A GitHub Action exports the `production` dataset every week (text only) and keeps each copy for 90 days.
+- A second one exports it with all pictures and the resume every month and keeps the latest two. Keeping more could pass GitHub's free 500 MB of storage.
+- Both encrypt their copies with `age` before saving them.
+- They use a read-only Sanity token. Justin keeps the key that unlocks the backups in a password manager, not on GitHub.
 - A failed backup sends GitHub's usual failure email.
-- One full restore into an empty Neon branch must succeed before launch.
+- One full restore into an empty dataset must succeed before launch.
+- Upstash Redis holds only values that can be made again (saved answers) and Spotify's login, which Justin can redo with the Reconnect button. It isn't backed up.
 
-**Repo.** Private until launch **(my call)**. Going public later is fine because backups are encrypted, but GitHub pauses scheduled jobs in public repos after 60 days without activity.
+**Repo.** Private until launch **(my call)**, though Justin has chosen to keep it public for now. Going public is fine because backups are encrypted, but GitHub pauses scheduled jobs in public repos after 60 days without activity.
 
 ## 10. Quality targets
 
@@ -224,7 +226,7 @@ The "currently" line is typed by hand. If it's empty and a published job has no 
 ## 11. Testing
 
 - **Unit (Vitest):** date ranges, job sorting, commit totals and sentence, Spotify data, fallbacks when a service fails, encryption.
-- **Rules (Vitest with a test database):** the public can't read drafts, saved logins or the account; a second account can't be made; publishing rebuilds the right pages.
+- **Rules (Vitest, no network):** field limits and links are refused with the right message; the data layer turns Sanity's answers into plain data and survives missing pictures; the public data functions never ask for drafts; the webhook refuses a bad signature and rebuilds the right pages. A one-off script checks against the real `development` dataset that an anonymous request can't read a draft.
 - **Browser (Playwright, at 1440×820 and 375×812):** the full scroll; open, switch, close and Back in details; shared links; keyboard only; copy email; reduced motion; missing content; no sideways scrolling; axe on every kind of page.
 - **By hand before launch:** a real iPhone with Safari, a real Android phone, and Firefox. The mockup has never been on a real phone, so expect fixes here, mostly to slanted shapes.
 
@@ -233,23 +235,22 @@ The "currently" line is typed by hand. If it's empty and a published job has no 
 ```
 src/
   app/(site)/            layout (the scroll), page, work/[slug], projects/[slug]
-  app/(payload)/admin/   the editor
+  app/studio/            the editor (Sanity Studio)
   app/api/               song, spotify
   app/resume.pdf/        sends visitors to the current resume
-  collections/           Jobs, Projects, Media, Users
-  globals/               Site, More, Integrations (hidden)
+  sanity/                schema (job, project, site, more, details), validation, client
   sections/              Name, Work, Projects, More, Contact, Bands, Details, Menu
   art/                   character drawing: lily, tattoo, initials
-  lib/                   dates, contributions, spotify, github, encryption
+  lib/                   dates, content, contributions, spotify, github, encryption, redis
   styles/                shared colours, fonts, slant angle
-migrations/  scripts/ (seed, reset-password, restore)  tests/  .github/workflows/
+sanity.config.ts  scripts/ (seed, restore)  tests/  .github/workflows/
 ```
 
-Each section gets plain data and knows nothing about Payload. That keeps sections testable, and the look survives if the editor ever changes.
+Each section gets plain data and knows nothing about Sanity. That keeps sections testable, and the look survives if the editor ever changes.
 
 ## 13. Moving the content over
 
-A seed script loads the current site's jobs, projects, stats, stack, resume and pictures. It matches by slug, so running it twice is safe.
+A seed script loads the current site's jobs, projects, stats, stack, resume and pictures. It gives every document a fixed ID (for example `job-carta`), so running it twice is safe and never overwrites Justin's edits.
 
 Fix these while moving, instead of copying them:
 
@@ -261,7 +262,7 @@ Fix these while moving, instead of copying them:
 
 Each step ends with something Justin can open and check.
 
-1. **Foundation.** Empty site and editor live on a preview link. Proves the riskiest parts early: a 10 MB upload, a migration, a preview build, and a backup and restore.
+1. **Foundation.** Empty site and editor live on a preview link. Proves the riskiest parts early: a 10 MB upload, a publish that rebuilds the page, a preview build, and a backup and restore.
 2. **Content.** All fields, rules, drafts and the seed script. A plain, unstyled page shows everything.
 3. **Links and details.** Every address, Back, sharing, keyboard and the resume link work without styling.
 4. **Look.** Name, work, projects, more, contact, then bands, cursor and details transitions. Reduced motion and phones are built with each section, not after.
@@ -278,17 +279,17 @@ Each step ends with something Justin can open and check.
 
 ## 15. Cost and limits
 
-$0 a month, apart from the domain and Spotify Premium.
+$0 a month, apart from the domain and Spotify Premium. Figures for Sanity and Upstash come from secondary sources and must be checked on their pricing pages at setup.
 
 | Service | Free limit | If it's passed |
 |---|---|---|
 | Vercel Hobby | 100 GB of traffic a month | The feature pauses for up to 30 days |
 | Vercel image sizes | 5,000 made a month | New sizes stop until the limit resets, and sizes already made keep working while cached |
-| Vercel Blob | 1 GB stored, 10 GB of traffic a month | Files are blocked for 30 days, with a warning email first |
 | Vercel Web Analytics | 50,000 events a month, 1 month of history | Counting pauses, and the site is fine |
-| Neon | 1 GB, 100 compute hours a month, 5 GB of traffic | The editor and refreshes stop, and prebuilt pages stay up |
+| Sanity Free | 10,000 documents, about 250,000 API requests and 1 million cached API requests a month, 20 users, public datasets only, 3 days of history | A free project stops instead of billing. At the document limit, nothing new can be created. Prebuilt pages stay up |
+| Upstash Redis | Small free tier | Saved answers stop updating, and the site shows nothing for that part |
 
-Blob is the one to watch, because passing its limit would remove the pictures. Compressed pictures and `next/image` caching keep normal traffic well below it.
+The Sanity document limit is far above what a portfolio needs. Sanity's pictures are the one to watch: check its asset and bandwidth limits at setup, and keep pictures compressed.
 
 ## 16. Risks
 
@@ -296,16 +297,17 @@ Blob is the one to watch, because passing its limit would remove the pictures. C
 |---|---|
 | Slanted shapes or sticky scenes break in Safari | Test on a real iPhone at the end of each section in step 4 |
 | Spotify changes its rules again | Turn off "show Spotify" in the editor. Nothing else depends on it |
-| Payload security fixes | Dependabot opens the update, and tests run on a preview link |
-| Justin forgets how to update things | A one-page `README` covers editing, reconnecting Spotify, restoring and resetting the password |
+| Sanity or Next.js security fixes | Dependabot opens the update, and tests run on a preview link |
+| Only 3 days of history on Sanity's free plan | Weekly backups, and Growth is an upgrade if Justin misses longer history |
+| Justin forgets how to update things | A one-page `README` covers editing, reconnecting Spotify and restoring a backup |
 
 ## 17. What Justin needs to provide
 
 **To start step 1**
-- A GitHub repo, plus Vercel and Neon accounts. Justin creates them and signs in.
+- A GitHub repo, plus Sanity and Vercel accounts. Justin creates them and signs in.
 
 **Before step 5**
-- A GitHub token, a Spotify developer app, and confirmation that Justin has Spotify Premium.
+- A GitHub token, a Spotify developer app, confirmation that Justin has Spotify Premium, and an Upstash Redis database added from Vercel's Marketplace.
 
 **Before launch**
 - Graduation year
