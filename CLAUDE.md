@@ -1,6 +1,6 @@
 # Portfolio v4
 
-Justin's portfolio website. Next.js and Payload in one app, on Vercel.
+Justin's portfolio website. Next.js with Sanity Studio (at `/studio`) in one app, on Vercel.
 
 **Start by reading `docs/HANDOFF.md`.** It says where the work stopped, what is decided and what to do next. Update its "Where things stand" section whenever a task is finished.
 
@@ -10,7 +10,7 @@ Justin's portfolio website. Next.js and Payload in one app, on Vercel.
 
 ## Rules
 
-- Ask Justin before pushing, installing software, or creating anything on GitHub, Vercel or Neon.
+- Ask Justin before pushing, installing software, or creating anything on GitHub, Vercel, Sanity or Upstash.
 - This repo is public. Never commit keys, passwords or `.env` files. Justin types keys in themself.
 - Headings on the site are ALL CAPS. Other text is lowercase with periods. Both are done in CSS; stored text keeps normal capitals.
 - Explain things to Justin in plain words, and end with one clear question when a decision is needed.

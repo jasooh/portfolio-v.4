@@ -39,3 +39,6 @@ next-env.d.ts
 # local uploads
 /media
 /documents
+
+# sanity
+/.sanity/

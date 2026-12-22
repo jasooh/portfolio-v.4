@@ -12,9 +12,9 @@ Written 22 December 2026, when the work moved to a new computer.
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
 | Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
-| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. The Payload Task 1 code is still on branch `foundation` and the new Task 1 removes it |
+| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. Task 1 is done: Payload is removed and the Sanity Studio loads at `/studio` (with a placeholder project id until Task 2) |
 
-**Next action:** Task 1 of the rewritten `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md` (swap Payload for the Sanity Studio). Justin should read the rewritten plan first.
+**Next action:** Task 2 of `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md` (private preview link, uploads). It needs Justin's Sanity and Vercel accounts.
 
 ## Setting up the new computer
 
@@ -44,7 +44,7 @@ To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` a
 
 The plan has the full steps and tests.
 
-- [ ] **Task 1.** Remove Payload, add the Sanity Studio at `/studio`, with upload rules (the Payload version of Task 1 was built and reviewed, then replaced)
+- [x] **Task 1.** Remove Payload, add the Sanity Studio at `/studio`, with upload rules (the Payload version of Task 1 was built and reviewed, then replaced)
 - [ ] **Task 2.** Private preview link, with uploads working. Needs Justin's Sanity and Vercel accounts
 - [ ] **Task 3.** Dates, job order and the "currently" line
 - [ ] **Task 4.** Encrypted backups, with one real restore
