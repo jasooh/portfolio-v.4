@@ -14,3 +14,4 @@ Justin's portfolio website. Next.js and Payload in one app, on Vercel.
 - This repo is public. Never commit keys, passwords or `.env` files. Justin types keys in themself.
 - Headings on the site are ALL CAPS. Other text is lowercase with periods. Both are done in CSS; stored text keeps normal capitals.
 - Explain things to Justin in plain words, and end with one clear question when a decision is needed.
+- Keep `.env.example` up to date. Whenever a task adds or changes a dependency or code that reads a new environment variable, add its name to `.env.example` (names only, with a one-line comment) and tell Justin what to put in `.env.local`.

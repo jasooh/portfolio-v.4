@@ -32,6 +32,12 @@ Written 22 December 2026, when the work moved to a new computer.
 
 To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` and open `http://localhost:4173`. It needs internet for fonts and pictures.
 
+## Running it locally
+
+1. `source ~/.nvm/nvm.sh && nvm use 24`, then `npm install`.
+2. Copy `.env.example` to `.env.local` and fill in the names (the file is ignored by Git). `DATABASE_URL` points at a local Docker Postgres 17 on port 54330, database `portfolio`, user `portfolio`.
+3. Start the database container, then `npm run dev` and open `http://localhost:3000/admin`.
+
 ## What's left
 
 ### Plan 1: foundation, content and links
