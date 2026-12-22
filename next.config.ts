@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
       {
         // Every *.vercel.app address stays out of search engines (main is public before launch).
         source: '/:path*',
-        has: [{ type: 'host', value: '(.*)\\.vercel\\.app' }],
+        has: [{ type: 'host', value: '.+\\.vercel\\.app' }],
         headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
       },
     ]

@@ -1,16 +1,26 @@
 import { pathToFileURL } from 'node:url'
 import { readEnv } from '../src/sanity/env'
 
-/** Ids of documents that are drafts (or other unpublished versions of a document). */
+/** Ids of documents whose id starts with `drafts.` (unpublished drafts). */
 export function findVisibleDrafts(documents: { _id: string }[]): string[] {
   return documents.map((doc) => doc._id).filter((id) => id.startsWith('drafts.'))
 }
 
-async function main(): Promise<number> {
-  const { projectId, dataset } = readEnv(process.env)
-  // The plain API host (not the CDN) and no token: this is exactly what a stranger gets.
+/**
+ * The anonymous request: plain API host (not the CDN), no token.
+ * `perspective=raw` is required: since API 2025-02-19 the default is `published`,
+ * which hides drafts and would make the check pass falsely.
+ */
+export function buildQueryUrl(projectId: string, dataset: string): URL {
   const url = new URL(`https://${projectId}.api.sanity.io/v2026-12-22/data/query/${dataset}`)
   url.searchParams.set('query', '*[]{_id}')
+  url.searchParams.set('perspective', 'raw')
+  return url
+}
+
+async function main(): Promise<number> {
+  const { projectId, dataset } = readEnv(process.env)
+  const url = buildQueryUrl(projectId, dataset)
   const res = await fetch(url)
   if (!res.ok) {
     console.error(`Sanity answered ${res.status} to an anonymous request:`, await res.text())
