@@ -30,7 +30,7 @@ Written 22 December 2026, when the work moved to a new computer.
 3. Optional: the plan was written for the Superpowers plugin (`executing-plans`). Without it, follow the tasks in order, writing the tests first.
 4. Say: `Read docs/HANDOFF.md and start Task 1.`
 
-To see the mockup, run `python -m http.server 4173` inside `mockup/` and open `http://localhost:4173`. It needs internet for fonts and pictures.
+To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` and open `http://localhost:4173`. It needs internet for fonts and pictures.
 
 ## What's left
 
@@ -117,6 +117,4 @@ These were tried and settled with Justin. Don't reopen them unless Justin does.
 - Facts checked on 22 December 2026: Payload 3.97.0 works with Next 16.5.3 and React 19.3.1. Payload 4 is in beta, so stay on 3 until after launch.
 - Spotify needs the app owner to have Premium, and its login ends after 6 months. It refuses `localhost`, so use `127.0.0.1`.
 - Neon's free plan keeps 6 hours of history. Vercel Blob blocks files for 30 days if its free limit is passed.
-- `patch-*.py`, `fix25.py`, `lock26.py`, `plan_fix.py`, `check.js`, `contrib.html` and `mockup/v*.html` are leftovers from making the mockup. Nothing needs them, and Task 1 clears them away.
-- Keep `extract-tattoo.py` and `trace-tattoo.py`: they turned the tattoo photo into the line files. Task 1 moves them to `reference/`.
 - `graft/` isn't in the repo. It's a local cache and isn't needed.
