@@ -12,6 +12,7 @@ test('opening a job changes the address and keeps the scroll where it was', asyn
   await link.click()
   await expect(page).toHaveURL(/\/work\/acme$/)
   await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page).getByRole('heading', { name: 'Acme Corp' })).toBeFocused()
   expect(await page.evaluate(() => window.scrollY)).toBe(before)
 })
 
@@ -116,7 +117,7 @@ test('panels work as plain links without JavaScript', async ({ browser, baseURL 
 })
 
 test('an unknown, renamed or unpublished address gives status 404 with a link home', async ({ page }) => {
-  for (const path of ['/work/nope', '/work/old-name', '/work/draft-job', '/projects/nope']) {
+  for (const path of ['/work/nope', '/work/old-name', '/work/draft-job', '/projects/nope', '/nope', '/a/b/c']) {
     const response = await page.goto(path)
     expect(response?.status(), path).toBe(404)
     const home = page.getByRole('link', { name: 'Back to the home page' })

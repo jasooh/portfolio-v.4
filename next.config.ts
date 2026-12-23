@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
       },
     ]
   },
+  experimental: {
+    // A 404 page for addresses outside every layout (there are two root layouts).
+    globalNotFound: true,
+  },
   turbopack: {
     root: path.resolve(dirname),
   },

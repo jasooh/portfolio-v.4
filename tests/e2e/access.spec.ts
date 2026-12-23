@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './helpers'
 
 test('axe finds no problems on /, a job, a project and the 404 page', async ({ page }) => {
-  for (const path of ['/', '/work/acme', '/projects/first-project', '/work/nope']) {
+  for (const path of ['/', '/work/acme', '/projects/first-project', '/work/nope', '/nope']) {
     await page.goto(path)
     await expect(page.getByRole('heading').first()).toBeVisible()
     const results = await new AxeBuilder({ page }).analyze()
