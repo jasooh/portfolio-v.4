@@ -1,14 +1,23 @@
 name: Checks
 
+# Every push to dev or main, and every pull request. No secrets are used here: the browser suite
+# builds the site from made-up content (tests/fixtures) with dummy settings (playwright.config.ts).
 on:
+  push:
+    branches: [dev, main]
   pull_request:
+
+# Read the code only; this workflow writes nothing back to GitHub.
+permissions:
+  contents: read
 
 jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Actions are pinned to a commit (the tag can be moved; a commit cannot). The comment says which release.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -18,4 +27,6 @@ jobs:
       - run: npm run lint
       # The browser suite needs Chromium; this installs it on the CI machine only.
       - run: npx playwright install --with-deps chromium
+      # On CI a failed test is tried once more; one that passes only then is listed as "flaky" in the
+      # log's summary (list reporter) and in the run's annotations (github reporter). See playwright.config.ts.
       - run: npm run test:e2e

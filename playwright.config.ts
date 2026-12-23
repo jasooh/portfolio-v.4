@@ -28,9 +28,12 @@ const executablePath = process.env.PW_CHROMIUM_PATH || undefined
 export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // One retry on CI, none here. The suite passes with no retries locally (3 workers), so a second
+  // try only covers a rare slow runner; a test that needs it is reported as "flaky", not hidden:
+  // the list reporter names every flaky test in its summary and github marks it in the run.
+  retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI ? [['github'], ['list']] : 'list',
   use: { baseURL: FULL, trace: 'on-first-retry', launchOptions: { executablePath } },
   projects: [
     {
