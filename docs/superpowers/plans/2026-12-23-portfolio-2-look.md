@@ -43,6 +43,7 @@ The mockup carries test switches for alternatives. The ones Justin kept are the 
 - **Keyboard:** everything reachable with visible focus (the mockup's `:focus-visible` is a 3px accent outline with 3px offset). Contrast at least 4.5:1, or 3:1 for large text. Pictures behind the menu get the dark fade.
 - **Content missing:** no picture on a project draws its initials in the tattoo's characters; no picture on a job shows no picture and its details use drawn initials; no links, badges or body disappears without a gap; no published projects or no stats or stack hides the whole section, its band and its menu link (plan 1 already hides the menu link).
 - The site must still work and read well with JavaScript off. The `<html>` gets class `js` from a tiny inline script in the layout; CSS that hides or rearranges content for an effect is always scoped under `.js`.
+- **Scroll effects use the shared mechanism from Task 2b** (`data-reveal`, `data-scrub`). No section adds its own scroll listener or `IntersectionObserver`; if an effect needs something the mechanism lacks, extend `triggers.ts` and its tests.
 - No `eslint-disable` without a one-line reason. Every task ends with `npm test`, `npm run typecheck`, `npm run lint` clean and `npm run test:e2e` passing at both viewports (use `PW_CHROMIUM_PATH` if the local Chromium revision is missing).
 - Commit messages end with `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
@@ -69,6 +70,7 @@ These are inputs the spec implies but no layout test would naturally exercise. E
 | `src/lib/motion.ts` | `prefersReducedMotion()`, `isPhone()`, `onVisible(el, cb)` (IntersectionObserver wrapper), `rafLoop(cb)` that stops when off screen |
 | `src/lib/glyphs.ts` | pure functions that turn text into the tattoo's character grid (initials, lines); unit tested |
 | `src/sections/Name.tsx` + `NameEnhancer.tsx` | server markup + client hero drawing, entrance and phrase decoding |
+| `src/lib/triggers.ts` + `src/sections/Triggers.tsx` | the shared scroll mechanism: `data-reveal` (fire once or repeat at a threshold) and `data-scrub` (`--p` progress) |
 | `src/sections/Band.tsx` | the slanted band between sections |
 | `src/sections/WorkPanels.tsx` | client component that makes the work list into slanted panels |
 | `src/sections/ProjectSlides.tsx` | client component for the stacked project slides |
@@ -146,6 +148,30 @@ Written in Tailwind (see Global Constraints). Look: the name set huge in `.tall`
 - [ ] **Step 7: Run all checks.** Measure the home page JS size (`npm run build` output) and record it in the report. Screenshots at both viewports.
 - [ ] **Step 8: Commit** `feat: name, role line and drawn lily`.
 
+### Task 2b: Scroll triggers (one shared mechanism)
+
+Justin plans more scroll animation than the mockup has: some scrubbed by scroll position, and some that play on their own when the visitor scrolls past a threshold. This task builds the two mechanisms once, so every later section (and later additions) uses markup instead of its own scroll code. It lands before the bands and sections so they consume it.
+
+**Files:**
+- Create: `src/lib/triggers.ts` (pure logic), `src/sections/Triggers.tsx` (client, mounted once), `tests/unit/triggers.test.ts`, `tests/e2e/triggers.spec.ts`
+- Modify: `src/app/(site)/layout.tsx` (mount `<Triggers />` once, inside `<Scroll>`), `src/styles/shapes.css` (the reveal presets), `src/lib/motion.ts` (reuse `onVisible`/`rafLoop`; no duplicate observers), `docs/HANDOFF.md` (a short "how to add a scroll animation" note)
+
+**Interfaces:**
+- Produces, **markup contract** (no JavaScript written per element):
+  - `data-reveal="<preset>"`: plays once when the element passes the threshold. Presets: `fade`, `up`, `left`, `right`, `slant` (a skewed clip-path wipe, the mockup's angle). Optional `data-threshold="0.3"` (fraction visible, 0 to 1, default `0.3`), `data-reveal-repeat` (toggle in and out instead of once), `data-delay="120"` (ms, 0 to 2000), `data-reveal-root-margin="0px 0px -10% 0px"` (optional).
+  - `data-scrub`: the element gets a CSS variable `--p` from 0 to 1 while it crosses the screen (0 when its top reaches the bottom of the screen, 1 when its bottom leaves the top). Optional `data-scrub="sticky"` takes the progress of its nearest parent `.stage` instead (for pinned stages like the bands and the work panels).
+  - State is exposed as `data-in="true"|"false"` on revealed elements; styles key on it (`data-[in=true]:`).
+- Produces, **pure functions** in `triggers.ts`: `clampThreshold(value: string | undefined): number` (default 0.3, clamped 0 to 1, junk gives the default), `clampDelay(value: string | undefined): number` (0 to 2000, junk gives 0), `progressOf(rect: { top: number; height: number }, viewportHeight: number): number` (0 to 1, clamped; height 0 returns 0 or 1 by whether the top is above the bottom edge), `nextIn(current: boolean, intersecting: boolean, repeat: boolean): boolean` (once mode never goes back to false).
+- Rules for the mechanism: ONE `IntersectionObserver` for all reveals (grouped by threshold) and ONE scroll listener (passive, throttled with `requestAnimationFrame`) for all scrubs; scrub work happens only for elements currently visible; reveals and scrubs use `transform`, `opacity`, `clip-path` and CSS variables only (never width, height or top), so they cannot shift layout; elements added after load (details pages, content refreshes) are picked up (one `MutationObserver` on `#scroll` and on the details container, removed on unmount).
+- Hidden-until-revealed styles are scoped under the `js:` variant and inside `@media (prefers-reduced-motion: no-preference)`, so with JavaScript off, with reduced motion, or in print, everything is simply visible. Elements already on screen at load are marked in before first paint of the page's visible area, so there is no flash of hidden content above the fold.
+
+- [ ] **Step 1: Unit tests (RED)** for the four pure functions: `clampThreshold('0.5') → 0.5`, `('2') → 1`, `('-1') → 0`, `('abc') → 0.3`, `(undefined) → 0.3`; `clampDelay('120') → 120`, `('9999') → 2000`, `('-5') → 0`, `('x') → 0`; `progressOf({top: 800, height: 400}, 800) → 0`, `({top: -400, height: 400}, 800) → 1`, `({top: 200, height: 400}, 800) → 0.5`-style midpoint (exact formula: `(viewport - top) / (viewport + height)` clamped); `nextIn(true, false, false) → true`, `(true, false, true) → false`, `(false, true, false) → true`.
+- [ ] **Step 2: e2e tests (RED)** in `triggers.spec.ts` at both viewports, using a test-only fixture page `src/app/(site)/__triggers/page.tsx` that exists **only when `CONTENT_SOURCE=fixture`** (404 otherwise; verify it is absent from a normal build) with a spacer, one element per preset, one `data-reveal-repeat`, one `data-delay="300"`, one `data-threshold="0.9"` and a tall `data-scrub` element: below threshold `data-in` is `false`; after scrolling past it flips to `true` and the computed opacity reaches 1; the 0.9 threshold flips later than the default; repeat mode goes back to `false` when scrolled away and `true` again when back; once mode stays `true`; the delayed one is still `false` at 100 ms and `true` after 500 ms; `--p` of the scrub element is 0 at the top, between 0.4 and 0.6 near the middle, 1 after it has passed; an element appended by script after load is observed; elements in the first screen are `true` immediately after load with no frame where they are hidden (sample `opacity` right after `DOMContentLoaded`); `prefers-reduced-motion: reduce`: everything visible and `data-in` still set, no transitions running (`document.getAnimations()` empty); JavaScript disabled: everything visible; print media: everything visible; no layout shift (CLS under 0.01 while scrolling the whole page); only one `IntersectionObserver` and one scroll listener are created (the test counts constructions by wrapping the globals before load).
+- [ ] **Step 3: Implement** `triggers.ts` and `Triggers.tsx` (client, renders `null`, started in an effect, everything torn down on unmount). Reveal presets in `shapes.css`, each with a one-line comment: `fade`, `up` (translateY 24px), `left`/`right` (translateX 40px), `slant` (clip-path polygon along the 11° angle), all with `transition: opacity .6s var(--ease-out-expo), transform .6s var(--ease-out-expo), clip-path .6s var(--ease-out-expo)`.
+- [ ] **Step 4: Measure.** Home page JS before and after (report both). The mechanism must add under 2 KB compressed. If it adds more, say why.
+- [ ] **Step 5: Document** in `docs/HANDOFF.md`: a ten-line "How to add a scroll animation" with the two markup examples and the rule "no per-section scroll listeners; use `data-reveal` or `data-scrub`; if a new effect needs more, extend `triggers.ts` and its tests".
+- [ ] **Step 6: Run all checks;** commit `feat: shared scroll triggers`.
+
 ### Task 3: Bands and the wipe between sections
 
 **Files:**
@@ -158,7 +184,7 @@ Written in Tailwind (see Global Constraints). Look: the name set huge in `.tall`
 Written in Tailwind (see Global Constraints). Look: five slanted rows of the section's name, the middle one red and wide, scrolling sideways with the page while a black or paper wipe crosses. Mockup lines 46 to 53 (CSS) and 425 to 426 (script).
 
 - [ ] **Step 1: Tests (RED).** A band renders only if the section after it renders (no band for a hidden section); every band is `aria-hidden="true"`; with reduced motion bands are replaced by one plain heading-size line (computed `position: static`, `height: auto`), nothing transforms; with JS off a band is the same plain line; no band text is read by axe as an unlabeled region.
-- [ ] **Step 2: Implement** `Band` with the sticky `.shift` stage and the `--f` wipe progress driven by scroll through a single passive scroll listener with `requestAnimationFrame` throttling shared by all bands (one listener, not one per band). Bands off screen do no work.
+- [ ] **Step 2: Implement** `Band` with the sticky `.shift` stage; the `--f` wipe progress comes from the shared `data-scrub="sticky"` mechanism of Task 2b (no band scroll listener). Bands off screen do no work.
 - [ ] **Step 3: Layout:** insert bands before Work ("Work experience", down), Projects ("Projects", up), More ("More", down) and Contact ("Contact", up), each only when its section renders.
 - [ ] **Step 4: Run all checks;** screenshot a band mid-scroll at both viewports.
 - [ ] **Step 5: Commit** `feat: bands between sections`.
