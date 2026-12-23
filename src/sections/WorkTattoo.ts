@@ -1,5 +1,6 @@
 import { pick, TONES } from '@/lib/glyphs'
 import { cover, loadDrawing } from '@/lib/ink'
+import { inLens } from '@/lib/lensPoint'
 import { isPhone, rafLoop } from '@/lib/motion'
 
 // The tattoo over the work panels, in the mockup's "fine" characters and its "outside" placement:
@@ -11,6 +12,7 @@ const CELL_H = 7.6
 const SIZE = 8.6
 const LINE = ['#464a52', '#5a5f68', '#747a84'] // the line drawing, light to heavy
 const RED = ['#5a1c27', '#7c2332', '#a12b40'] // the lilies, light to heavy
+const LIT = { line: '#fff', red: '#ffa3b0' } // under the lens cursor
 
 type Mark = { x: number; y: number; red: boolean; tone: number; ch: string }
 
@@ -94,16 +96,19 @@ export function startTattoo(cv: HTMLCanvasElement, section: HTMLElement) {
         return a > -e && a < q.width - q.height * T + e && b > -e && b < q.height - q.width * U + e
       }
     }
+    // Under the lens cursor over a closed panel (src/lib/lensPoint.ts) the characters are bold and light.
+    const lit = inLens(cv, 'work')
     let key = ''
     for (const c of marks) {
       const Y = c.y + dy
       if (Y < -9 || Y > SH + 9 || c.x > SW + 9 || inOpen(c.x, Y)) continue
       if (Math.random() < 0.002) c.ch = pick(TONES[c.tone])
-      const k = `${c.red ? 'r' : 'l'}${c.tone}`
+      const lens = lit(c.x, Y)
+      const k = `${lens ? 'h' : ''}${c.red ? 'r' : 'l'}${c.tone}`
       if (k !== key) {
         key = k
-        cx.font = `${c.tone === 2 ? 800 : 600} ${SIZE}px ${font}`
-        cx.fillStyle = (c.red ? RED : LINE)[c.tone]
+        cx.font = `${c.tone === 2 || lens ? 800 : 600} ${SIZE}px ${font}`
+        cx.fillStyle = lens ? (c.red ? LIT.red : LIT.line) : (c.red ? RED : LINE)[c.tone]
       }
       cx.fillText(c.ch, c.x, Y)
     }

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { getJobs, getMore, getProjects, getSite } from '@/lib/content'
 import { Band } from '@/sections/Band'
 import { Contact, hasContact } from '@/sections/Contact'
+import { CursorGate } from '@/sections/CursorGate'
 import { Menu, type MenuLink } from '@/sections/Menu'
 import { hasMore, More } from '@/sections/More'
 import { Name } from '@/sections/Name'
@@ -71,6 +72,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             <Contact site={site} />
           </main>
         </Scroll>
+        {/* The lens cursor: decided in the browser after load (mouse, motion, width), outside #scroll so open details never make it inert. */}
+        <CursorGate />
       </body>
     </html>
   )

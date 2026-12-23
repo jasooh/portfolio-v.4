@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { glyphGrid, lilyLevels, NOISE, pick, TONES } from '@/lib/glyphs'
+import { inLens } from '@/lib/lensPoint'
 import { isPhone, onVisible, prefersReducedMotion, rafLoop } from '@/lib/motion'
 
 const SWEEP = 2100 // ms for the strip to cross
@@ -9,6 +10,7 @@ const CAPS = 'ABDEHJKNRSTUVXYZ' // what the name scrambles through
 const SLANT = Math.tan((11 * Math.PI) / 180)
 const INK = ['#9a9fa7', '#565b63', '#7d1022'] // the lily's characters, light to heavy
 const BITS = ['#868c95', '#eceef1', '#f0344f'] // the same, seen through the black strip
+const LIT = ['#1a1c20', '#1a1c20', '#a00020'] // the same under the lens cursor: dark, so the inverting lens shows them bright
 const clamp = (x: number) => Math.min(1, Math.max(0, x))
 const wait = (ms: number) => new Promise((f) => setTimeout(f, ms))
 const esc = (c: string) => (c === '<' ? '&lt;' : c === '&' ? '&amp;' : c === '>' ? '&gt;' : c)
@@ -157,9 +159,11 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
   }
 
   // Ahead of the strip a cell is not drawn yet; once passed it flickers in, then settles.
+  // Under the lens cursor (src/lib/lensPoint.ts) the characters are bold and dark.
   function drawGlyph(t: number, p: number) {
     cx.clearRect(0, 0, HW, HH)
-    let tone = -1
+    const lit = inLens(cv, 'home')
+    let key = -1
     for (const c of cells) {
       if (!c.at) {
         if (c.x > sx - (c.y - HH / 2) * SLANT) continue
@@ -167,12 +171,15 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
       }
       const fresh = t - c.at < 420
       if (!calm && (fresh || Math.random() < 0.0025)) c.ch = pick(fresh ? NOISE : TONES[c.tone])
-      if (c.tone !== tone) {
-        tone = c.tone
-        cx.font = `${tone === 2 ? 800 : 600} ${small ? 10 : 14}px ${font}`
-        cx.fillStyle = INK[tone]
+      const x = c.x + ((c.j % 7) - 3) * p * 170,
+        lens = lit(x, c.y),
+        k = c.tone + (lens ? 3 : 0)
+      if (k !== key) {
+        key = k
+        cx.font = `${c.tone === 2 || lens ? 800 : 600} ${small ? 10 : 14}px ${font}`
+        cx.fillStyle = (lens ? LIT : INK)[c.tone]
       }
-      cx.fillText(c.ch, c.x + ((c.j % 7) - 3) * p * 170, c.y)
+      cx.fillText(c.ch, x, c.y)
     }
   }
 

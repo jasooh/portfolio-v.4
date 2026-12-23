@@ -1,5 +1,6 @@
 import { pick, TONES } from '@/lib/glyphs'
 import { cover, loadDrawing } from '@/lib/ink'
+import { inLens } from '@/lib/lensPoint'
 import { isPhone, rafLoop } from '@/lib/motion'
 
 // The drawing behind Contact: the lower left of the tattoo's line drawing (the part the work tattoo
@@ -10,6 +11,7 @@ const CELL_W = 6.4
 const CELL_H = 7.6
 const SIZE = 8.6
 const GREY = ['#a9aeb5', '#8f949c', '#747a83'] // light to heavy
+const LIT = '#1a1c20' // under the lens cursor: dark, so the inverting lens shows it bright
 
 type Mark = { x: number; y: number; tone: number; ch: string }
 
@@ -65,14 +67,18 @@ export function startContactTattoo(cv: HTMLCanvasElement, section: HTMLElement) 
     cx.clearRect(0, 0, W, H)
     cx.textAlign = 'center'
     cx.textBaseline = 'middle'
-    let tone = -1
+    // Under the lens cursor (src/lib/lensPoint.ts) the characters are bold and dark.
+    const lit = inLens(cv, 'end')
+    let key = -1
     for (const c of marks) {
       if (c.x < -9 || c.x > W + 9 || c.y < -9 || c.y > H + 9) continue
       if (Math.random() < 0.002) c.ch = pick(TONES[c.tone])
-      if (c.tone !== tone) {
-        tone = c.tone
-        cx.font = `${tone === 2 ? 800 : 600} ${SIZE}px ${font}`
-        cx.fillStyle = GREY[tone]
+      const lens = lit(c.x, c.y),
+        k = lens ? 3 : c.tone
+      if (k !== key) {
+        key = k
+        cx.font = `${c.tone === 2 || lens ? 800 : 600} ${SIZE}px ${font}`
+        cx.fillStyle = lens ? LIT : GREY[c.tone]
       }
       cx.fillText(c.ch, c.x, c.y)
     }
@@ -91,7 +97,10 @@ export function startContactTattoo(cv: HTMLCanvasElement, section: HTMLElement) 
 
   // Details make the page behind them inert; an observer of the screen cannot see that.
   const inert = new MutationObserver(run)
-  inert.observe(section.closest('#scroll') ?? document.body, { attributes: true, attributeFilter: ['inert'] })
+  inert.observe(section.closest('#scroll') ?? document.body, {
+    attributes: true,
+    attributeFilter: ['inert'],
+  })
   const phone = matchMedia('(max-width:800px)')
   phone.addEventListener('change', run)
   document.addEventListener('visibilitychange', run)

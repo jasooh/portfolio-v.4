@@ -1449,3 +1449,46 @@ html.sheet-open {
     overflow-wrap: anywhere;
   }
 }
+
+/* The lens cursor (Cursor.tsx; mockup lines 240 to 258). Out of the page's flow and pointer-free, so it never shifts the layout or catches a click; the script moves it with translate3d and shows it (data-in) on the first mouse move. */
+.cur {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 50;
+  pointer-events: none;
+  visibility: hidden;
+}
+/* Shown only once a mouse has moved over the page. */
+.cur[data-in] {
+  visibility: visible;
+}
+/* The blob: a 100px box the script scales and skews into each section's shape (lensShapeAt), so a change of shape is a transform, never layout. It inverts light and dark but keeps the hue, so red stays red. */
+.cur-blob {
+  position: absolute;
+  left: -50px;
+  top: -50px;
+  width: 100px;
+  height: 100px;
+  -webkit-backdrop-filter: invert(1) hue-rotate(180deg);
+  backdrop-filter: invert(1) hue-rotate(180deg);
+  transition:
+    transform 0.32s var(--ease-out-expo),
+    border-radius 0.32s var(--ease-out-expo),
+    scale 0.32s var(--ease-out-expo),
+    backdrop-filter 0.32s var(--ease-out-expo);
+}
+/* On the bands and the details' black buttons: straight black and white. */
+.cur:is([data-at='band'], [data-at='flip']) .cur-blob {
+  -webkit-backdrop-filter: grayscale(1) contrast(9) invert(1);
+  backdrop-filter: grayscale(1) contrast(9) invert(1);
+}
+/* A little smaller while the mouse button is down. */
+.cur[data-down] .cur-blob {
+  scale: 0.72;
+}
+/* The system cursor hides only while the lens shows (data-cursor, set by the script). Form fields keep their I-beam. !important: links, buttons and the work panels set their own cursor, some from utilities, which outrank this layer; the lens must win over all of them. */
+html[data-cursor],
+html[data-cursor] :not(input, textarea, select, [contenteditable]) {
+  cursor: none !important;
+}
