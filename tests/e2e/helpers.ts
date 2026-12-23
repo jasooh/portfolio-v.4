@@ -1,4 +1,7 @@
 import { test as base, expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { weighScript, type ScriptWeight } from './weigh'
+
+export type { ScriptWeight }
 
 export const SPARSE = 'http://localhost:3101'
 
@@ -141,8 +144,6 @@ export async function menuContrast(page: Page): Promise<LinkContrast[]> {
   )
 }
 
-export type ScriptWeight = { url: string; gzip: number; brotli: number }
-
 /**
  * The JavaScript a page really downloads, as the budget counts it: every response of type "script"
  * while `path` loads and for `ms` after (lazy chunks asked for on idle within that time count too),
@@ -150,26 +151,24 @@ export type ScriptWeight = { url: string; gzip: number; brotli: number }
  * which is smaller). Scripts the browser never fetches are not counted: Next's `noModule` polyfills
  * (about 39 KB gzip) are skipped by every browser that runs modules. Chunks that wait for a click,
  * a scroll or a mouse (the lens, the tattoo) are not asked for in this time, so they are left out.
+ * A script whose body cannot be read counts at its transferred size; if that is unknown too, this
+ * throws with the script's address (weighScript), so the total is never quietly too low.
  */
 export async function firstLoadScripts(page: Page, path: string, ms = 5000): Promise<ScriptWeight[]> {
-  const { gzipSync, brotliCompressSync, constants } = await import('node:zlib')
-  const pending: Promise<ScriptWeight | null>[] = []
+  const pending: Promise<ScriptWeight>[] = []
   page.on('response', (r) => {
     if (r.request().resourceType() !== 'script') return
     pending.push(
-      r
-        .body()
-        .then((b) => ({
-          url: r.url(),
-          gzip: gzipSync(b, { level: 9 }).length,
-          brotli: brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
-        }))
-        .catch(() => null),
+      (async () => {
+        const body = await r.body().catch(() => null)
+        const transferred = body ? null : await r.request().sizes().then((x) => x.responseBodySize).catch(() => null)
+        return weighScript(r.url(), body, transferred)
+      })(),
     )
   })
   await page.goto(path)
   await page.waitForTimeout(ms)
-  return (await Promise.all(pending)).filter((s): s is ScriptWeight => s !== null)
+  return Promise.all(pending)
 }
 
 /** Starts counting layout shift before the page's first script (call before goto). Shifts right after a click or key are left out, as in the field. */
