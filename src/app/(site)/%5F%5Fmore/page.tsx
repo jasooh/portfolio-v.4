@@ -1,0 +1,74 @@
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { isFixtureBuild } from '@/lib/fixture'
+import type { More as MoreData } from '@/lib/types'
+import { More } from '@/sections/More'
+
+// Test-only page for tests/e2e/more.spec.ts: the real More section with made-up content. By default
+// the seeded words (scripts/seed/content.ts, as in the mockup): a blurb, six stats, four stack groups.
+// ?stats=0..8 (how many stats), &noblurb=1, &nostack=1, &emptygroup=1 (adds a group with no items),
+// &bigblurb=1 (a blurb of 300+ characters), &value=N (the first stat's value is N characters, 1 to 40),
+// &longlabel=1 (the first stat's label is very long). The folder is "%5F%5Fmore" because a folder
+// starting with an underscore is private to Next. Read per request, so a normal build is a 404.
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { robots: { index: false, follow: false } }
+
+const BLURB =
+  'I study software engineering at Waterloo. I’ve built software for finance, construction, produce and robotics. Off the clock it’s fast music, Valorant, osu! and FPGAs.'
+const BIG_BLURB = `${BLURB} This part is only here to make the blurb much longer than it should ever be, so the test can see it wrap inside its measure, push the section taller and never spill out sideways or get cut off.`
+
+const STATS = [
+  { value: '100+', label: 'red bulls' },
+  { value: '3', label: 'hackathons' },
+  { value: '101k', label: 'osu! rank' },
+  { value: 'Plat', label: 'in Valorant' },
+  { value: '28.6%', label: 'headshots' },
+  { value: 'FPGA', label: 'obsessed' },
+  { value: '12', label: 'keyboards' },
+  { value: '4am', label: 'bedtime' },
+]
+
+const STACK = [
+  { group: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'Java', 'Lua'] },
+  { group: 'Web', items: ['React', 'Next.js', 'HTML5', 'CSS3'] },
+  { group: 'Machine learning', items: ['TensorFlow', 'PyTorch', 'OpenCV'] },
+  { group: 'Infrastructure', items: ['Docker', 'AWS'] },
+]
+
+const LONG_LABEL =
+  'times I said I would go to bed early and then opened one more tab about field programmable gate arrays'
+
+function more(q: Record<string, string | undefined>): MoreData {
+  const n = q.stats === undefined ? 6 : Math.min(8, Math.max(0, Number(q.stats) || 0))
+  const stats = STATS.slice(0, n).map((s) => ({ ...s }))
+  const len = Math.min(40, Math.max(1, Number(q.value) || 0))
+  if (stats[0] && q.value) stats[0].value = '1234567890'.repeat(4).slice(0, len)
+  if (stats[0] && q.longlabel === '1') stats[0].label = LONG_LABEL
+  const stack = q.nostack === '1' ? [] : STACK.map((g) => ({ ...g }))
+  if (q.emptygroup === '1') stack.splice(Math.min(1, stack.length), 0, { group: 'Empty', items: [] })
+  return {
+    blurb: q.noblurb === '1' ? null : q.bigblurb === '1' ? BIG_BLURB : BLURB,
+    stats,
+    stack,
+    showCommits: false,
+    showSpotify: false,
+  }
+}
+
+export default async function MoreFixture({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>
+}) {
+  if (!isFixtureBuild()) notFound()
+  const q = await searchParams
+  return (
+    <div id="fx" className="bg-paper">
+      {/* The home page behind it is not part of this test. */}
+      <style>{'#scroll{display:none}'}</style>
+      <div className="h-[30vh]" />
+      <More more={more(q)} />
+      <div className="h-screen" />
+    </div>
+  )
+}

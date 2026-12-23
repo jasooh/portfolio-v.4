@@ -4,7 +4,7 @@ import { getJobs, getMore, getProjects, getSite } from '@/lib/content'
 import { Band } from '@/sections/Band'
 import { Contact, hasContact } from '@/sections/Contact'
 import { Menu, type MenuLink } from '@/sections/Menu'
-import { More } from '@/sections/More'
+import { hasMore, More } from '@/sections/More'
 import { Name } from '@/sections/Name'
 import { Projects } from '@/sections/Projects'
 import { Scroll } from '@/sections/Scroll'
@@ -34,7 +34,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
     getProjects(),
     getMore(),
   ])
-  const hasMore = Boolean(more.blurb || more.stats.length > 0 || more.stack.length > 0)
+  // Blurb, stats or a stack group with items; nothing at all also drops the band.
+  const showMore = hasMore(more)
 
   // A section with nothing to show also loses its menu link.
   const links: MenuLink[] = [
@@ -56,16 +57,16 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         <Scroll details={children}>
           <Triggers />
           <Menu name={site.name} links={links} />
-          {/* The name (#top), the work panels (#work) and the project slides (#projects) fill the screen edge to edge and set their own spacing. */}
-          <main className="[&>section:not(#top,#work,#projects)]:px-pad [&>section:not(#top,#work,#projects)]:py-16">
+          {/* The name (#top), the work panels (#work), the project slides (#projects) and More (#more) fill the screen edge to edge and set their own spacing. */}
+          <main className="[&>section:not(#top,#work,#projects,#more)]:px-pad [&>section:not(#top,#work,#projects,#more)]:py-16">
             <Name site={site} />
             {/* Each band shows only when the section after it does. The section keeps the id the menu links to. */}
             {jobs.length > 0 && <Band text="Work experience" direction="down" />}
             <Work jobs={jobs} />
             {projects.length > 0 && <Band text="Projects" direction="up" />}
             <Projects projects={projects} />
-            {hasMore && <Band text="More" direction="down" />}
-            {hasMore && <More more={more} />}
+            {showMore && <Band text="More" direction="down" />}
+            {showMore && <More more={more} />}
             {hasContact(site) && <Band text="Contact" direction="up" />}
             <Contact site={site} />
           </main>

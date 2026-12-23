@@ -942,3 +942,73 @@ h2 {
     top: calc((var(--d) + var(--e)) * -1);
   }
 }
+
+/* ---- More (More.tsx, mockup .more, lines 150 to 158 and 178 to 179: the "poster" stats and "badges" stack). No scripts needed: every rule here is the plain form too. ---- */
+
+/* Black with the page's seven lines in dark grey: a background with its own position and size, which a utility cannot say. */
+.more {
+  background: linear-gradient(90deg, #1b1d20 1px, transparent 1px) -1px 0 / calc(100% / 7) 100%, #000;
+}
+/* A black fade that sticks under the menu while the section passes, so words scroll away beneath it. Its margins take it out of the flow (--side is the section's side padding, set in More.tsx). At rest it starts 17svh above the content, as in the mockup: on desktop that is the section's top, on phones (40px padding) it is clipped away until it sticks. */
+.more::before {
+  content: '';
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  height: 84px;
+  margin: -17svh calc(-1 * var(--side)) calc(17svh - 84px);
+  background: linear-gradient(#000 62%, transparent);
+  pointer-events: none;
+}
+
+/* The stats poster: each line set to the full width, by CSS alone. Every stat is an inline list item, so two can share a line; --em is the width of its line in em (poster.ts), and its size is the list's width over that (cqw: the list is a size container), stopped at --cap (a fifth of the screen height or 11vw, whichever is larger: about the size of a full line of two) for a short line and at 24px for a very long one, which then wraps. The list's own font size and line height are 0, so only the stats' words set the line spacing (the mockup's: .88, the tall font's own, plus a .4vw gap). */
+.poster {
+  --cap: max(20svh, 11vw);
+  container-type: inline-size;
+  list-style: none;
+  padding: 0;
+  font-size: 0;
+  line-height: 0;
+}
+.poster > li {
+  display: inline;
+  font-family: var(--font-tall);
+  font-weight: 400;
+  font-size: max(24px, min(var(--cap), calc(100cqw / var(--em) * 0.99)));
+  line-height: 0;
+  letter-spacing: 0.012em;
+  text-transform: uppercase;
+}
+/* The line spacing sits on the value and the label, not the list item: an item's inline box carries on past its line break, and its line height would then push the next line down. */
+.poster > li > * {
+  line-height: calc(0.88em + 0.4vw);
+}
+/* The red slanted cut before the second stat of a line: an empty pseudo-element, so a screen reader has nothing to read. */
+.poster > li[data-cut]::before {
+  content: '';
+  display: inline-block;
+  width: 0.07em;
+  height: 0.74em;
+  margin: 0 0.26em;
+  background: var(--color-accent);
+  transform: skewX(calc(-1 * var(--angle-slant)));
+}
+/* The end of a line: a forced line break (a preserved newline), the only way to break between inline list items. */
+.poster > li[data-end]::after {
+  content: '\A';
+  white-space: pre;
+}
+/* Phones: one stat a line, each set to the full width by its own width in em (--pem), no cut. */
+@media (max-width: 800px) {
+  .poster > li {
+    font-size: max(24px, min(var(--cap), calc(100cqw / var(--pem) * 0.99)));
+  }
+  .poster > li[data-cut]::before {
+    content: none;
+  }
+  .poster > li::after {
+    content: '\A';
+    white-space: pre;
+  }
+}
