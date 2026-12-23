@@ -348,7 +348,9 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
           }),
       )
       .catch(() => {})
-    Promise.all([flower, document.fonts.ready]).then(() => alive && enter())
+    Promise.all([flower, document.fonts.ready])
+      .then(() => alive && enter())
+      .catch(recover)
 
     if (!calm && phrases.length > 1)
       (async () => {
@@ -359,10 +361,15 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
           if (alive) await decode(phrases[i])
           await wait(2600)
         }
-      })()
+      })().catch(recover)
   } catch (err) {
-    // Whatever broke, the visitor still gets the real words.
+    recover(err)
+  }
+
+  // Whatever broke (now or later, in the entrance or the phrase loop), the visitor gets the real words.
+  function recover(err: unknown) {
     alive = false
+    run()
     settle()
     show(said)
     console.error(err)

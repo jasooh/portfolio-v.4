@@ -8,6 +8,7 @@
 # next.js
 /.next/
 /.next-sparse/
+/.next-dev-e2e/
 /out/
 /build
 

@@ -8,6 +8,9 @@ import { defineConfig, devices } from '@playwright/test'
 // projects, no more, no resume) from its own build folder, for the missing-content tests.
 export const FULL = 'http://localhost:3100'
 export const SPARSE = 'http://localhost:3101'
+// Port 3102 serves `next dev` (own build folder) for the one test that needs development-only
+// warnings: React reports hydration mismatches in words only in development.
+export const DEV = 'http://localhost:3102'
 
 const base = {
   CONTENT_SOURCE: 'fixture',
@@ -32,16 +35,28 @@ export default defineConfig({
   projects: [
     {
       name: 'desktop',
+      testIgnore: /hydration\.spec\.ts/,
       use: { ...devices['Desktop Chrome'], channel: 'chromium', viewport: { width: 1440, height: 820 } },
     },
     {
       name: 'phone',
+      testIgnore: /hydration\.spec\.ts/,
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chromium',
         viewport: { width: 375, height: 812 },
         isMobile: true,
         hasTouch: true,
+      },
+    },
+    {
+      name: 'dev-hydration',
+      testMatch: /hydration\.spec\.ts/,
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chromium',
+        baseURL: DEV,
+        viewport: { width: 1440, height: 820 },
       },
     },
   ],
@@ -63,6 +78,15 @@ export default defineConfig({
       stdout: 'pipe',
       stderr: 'pipe',
       env: { ...base, FIXTURE_VARIANT: 'sparse', NEXT_DIST_DIR: '.next-sparse' },
+    },
+    {
+      command: 'npx next dev -p 3102',
+      url: DEV,
+      reuseExistingServer: false,
+      timeout: 600_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...base, NEXT_DIST_DIR: '.next-dev-e2e' },
     },
   ],
 })

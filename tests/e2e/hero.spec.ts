@@ -240,13 +240,21 @@ for (const path of ['/']) {
   })
 }
 
-test('the first visit hydrates without attribute warnings', async ({ page }) => {
-  // A fresh context: the head script adds both .js and .intro to <html> before React hydrates.
-  const messages: string[] = []
-  page.on('console', (m) => messages.push(m.text()))
-  page.on('pageerror', (e) => messages.push(e.message))
+test('if the entrance breaks after it has started, the real words come back', async ({ page }) => {
+  // measure() (run as the strip starts) needs a Range; make that throw, inside the async entrance.
+  await page.addInitScript(() => {
+    Document.prototype.createRange = () => {
+      throw new Error('test: no ranges')
+    }
+  })
+  const errors: string[] = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  page.on('pageerror', (e) => errors.push(`unhandled: ${e.message}`))
   await page.goto('/')
-  await expect(page.locator('html')).toHaveClass(/\bjs\b/)
   await expect.poll(() => nameText(page), { timeout: 8000 }).toBe(NAME)
-  expect(messages.filter((m) => /hydrat|didn't match/i.test(m))).toEqual([])
+  await expect(page.locator(hero)).not.toHaveAttribute('data-hero', 'intro')
+  await expect(page.locator(`${hero} [data-intro] [data-say]`)).toHaveText('Developer')
+  // The error is logged once by the recovery, never left unhandled.
+  await expect.poll(() => errors.some((e) => e.includes('test: no ranges'))).toBe(true)
+  expect(errors.filter((e) => e.startsWith('unhandled'))).toEqual([])
 })

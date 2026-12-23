@@ -10,8 +10,9 @@ Written 22 December 2026, when the work moved to a new computer.
 | Architecture plan | **Approved by Justin** |
 | Mockup of the whole site | Finished, all style choices locked in |
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
-| Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
-| Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
+| Build plan 1 (foundation, content, links) | Code built and merged to `main`; hand steps still open (below) |
+| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance) done and reviewed. **Next: Task 2b** (shared scroll triggers) |
+| Build plan 3 (services and launch) | Not written, on purpose. Written when plan 2 is finished |
 | Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Plan 1 code is built, reviewed and merged to `main` (Tasks 1 to 8, plus the code of Task 4). Open hand steps: Studio upload checks, seeding content, the backup workflows and one real restore, Justin's trial (Task 9). Sanity project `hvobw0bj`, Vercel preview and the publish webhook work |
 
 **Next action:** (1) Studio hand-check: bad link, SVG, 11 MB picture, details pictures need alt text. (2) Make a `portfolio-seed` Editor token, add `SANITY_API_WRITE_TOKEN` to `.env.local`, run `npm run seed -- --dataset development`, check it in `/studio`, then production with `--yes-production`. (3) Rerun the backup workflows (the text one failed only because production was empty, under 1 KB) and do the real restore into `development` (see `docs/restore.md`). (4) Task 9.
@@ -56,10 +57,17 @@ The plan has the full steps and tests.
 
 ### Plan 2: look (architecture plan, build step 4)
 
-- [ ] Write the plan from the code that exists by then
+- [x] Write the plan from the code that exists by then
+- [x] Task 1: type, colour, menu and base page. Task 1b: base look moved to Tailwind
+- [x] Task 2: name (the hero), phrase line, drawn lily, strip entrance
+- [ ] Task 2b: shared scroll triggers (next)
 - [ ] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
 - [ ] Phone and reduced motion versions, built together with each section
 - [ ] Test on a real iPhone at the end of each section. The mockup has never been on a real phone
+
+### Watch items
+
+- Phone menu over the lily: on 375 px the hero's lily reaches the menu; today 2 letter pixels of "Work" sit on a grey glyph at about 2.4:1 (everything over paper is 9.5:1 or better). Fine now; recheck if the lily crop, menu or name changes (`tests/e2e/hero.spec.ts` logs the numbers).
 
 ### Plan 3: services and launch (build steps 5 to 7)
 
