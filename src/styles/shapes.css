@@ -768,8 +768,8 @@ h2 {
 .proj-im[data-bare] {
   background: #121315;
 }
-/* The initials in the tall font, standing in for the drawing (and for good without scripts), leaning at the slant. */
-.proj-initials {
+/* The initials in the tall font (Initials.tsx), standing in for the drawing (and for good without scripts), leaning at the slant; sized to the frame (a size container). Shared by the project slides and the details. */
+.initials {
   position: absolute;
   inset: 0;
   display: flex;
@@ -1038,4 +1038,414 @@ h2 {
 .mail-in {
   position: relative;
   transform: skewX(var(--angle-slant));
+}
+
+/* ---- Details (Details.tsx, DetailsContent.tsx; mockup .sheet, lines 289 to 343: the "column" head, the "edges" neighbours on wide screens and the "bar" on phones). Without scripts it is simply a full page with the same content. ---- */
+
+/* While details are open the page behind does not scroll (Details adds the class); the gutter keeps the page from shifting where scrollbars take room. */
+html.sheet-open {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* The sheet, over the scroll and under the menu. --s: how far the 11 degree slant leans over half the screen; --l: the left column's inset. --fx, --fy, --fw, --fh, --fk: the outline it grows out of and shrinks into (Details sets them from the opening panel or slide; a point in the middle of the screen by default), turned into the polygon --from. */
+.sheet {
+  --s: calc(tan(var(--angle-slant)) * 50svh);
+  --sk: skewX(calc(-1 * var(--angle-slant)));
+  --un: skewX(var(--angle-slant));
+  --io: cubic-bezier(0.65, 0, 0.2, 1);
+  --l: calc(var(--s) + 122px);
+  --fx: 50%;
+  --fy: 50%;
+  --fw: 0px;
+  --fh: 0px;
+  --fk: 0px;
+  --from: polygon(
+    calc(var(--fx) + var(--fk)) var(--fy),
+    calc(var(--fx) + var(--fw)) var(--fy),
+    calc(var(--fx) + var(--fw) - var(--fk)) calc(var(--fy) + var(--fh)),
+    var(--fx) calc(var(--fy) + var(--fh))
+  );
+  --full: polygon(-25% 0, 125% 0, 125% 100%, -25% 100%);
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow: clip;
+  color: #000;
+}
+/* Two layers that grow by clip-path: the red slash first, the paper just behind it. */
+.sheet-red,
+.sheet-paper {
+  position: absolute;
+  inset: 0;
+}
+.sheet-red {
+  background: var(--color-accent);
+}
+.sheet-paper {
+  background: var(--color-paper);
+}
+/* A band of paper under the menu, so the words scroll away beneath it. */
+.sheet-paper::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 58px;
+  background: var(--color-paper);
+}
+/* The sheet scrolls inside itself (never the page behind), without a visible scrollbar like the mockup. */
+.sheet-page {
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* The transition (data-state, set by Details): opening grows the red then the paper out of --from in 0.65 s, the words and controls fading in at the end; closing shrinks both back in 0.32 s, words first. Keyframes, so it plays on the frame the sheet appears. Only clip-path and opacity move. Reduced motion: none of it, the sheet is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[data-state='opening'] > :is(.sheet-red, .sheet-paper) {
+    animation: sheet-grow 0.56s var(--io) both;
+  }
+  .sheet[data-state='opening'] > .sheet-paper {
+    animation-delay: 0.09s;
+  }
+  .sheet[data-state='opening'] :is(.sheet-cols, .sheet-btn) {
+    animation: sheet-in 0.25s 0.38s both;
+  }
+  .sheet[data-state='closing'] > :is(.sheet-red, .sheet-paper) {
+    animation: sheet-shrink 0.32s var(--ease-out-expo) both;
+  }
+  .sheet[data-state='closing'] :is(.sheet-cols, .sheet-btn) {
+    animation: sheet-out 0.12s both;
+  }
+}
+@keyframes sheet-grow {
+  from {
+    clip-path: var(--from);
+  }
+  to {
+    clip-path: var(--full);
+  }
+}
+@keyframes sheet-shrink {
+  from {
+    clip-path: var(--full);
+  }
+  to {
+    clip-path: var(--from);
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The red slash that crosses once when moving to a neighbour (Details' playCut adds it to the page and removes it at its end): in from one side, covering the screen, out the other; --dir is 1 after "next", -1 after "previous". Three positions with their own easing, which utilities cannot hold. */
+.sheet-cut {
+  position: fixed;
+  inset-block: 0;
+  left: -25%;
+  width: 150%;
+  z-index: 16;
+  pointer-events: none;
+  background: var(--color-accent);
+  border: solid #000;
+  border-width: 0 5vw;
+  animation: sheet-cut 0.63s both;
+}
+@keyframes sheet-cut {
+  0% {
+    transform: translateX(calc(125% * var(--dir, 1))) skewX(calc(-1 * var(--angle-slant)));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.6);
+  }
+  43% {
+    transform: translateX(0) skewX(calc(-1 * var(--angle-slant)));
+    animation-timing-function: cubic-bezier(0.2, 0.5, 0.2, 1);
+  }
+  100% {
+    transform: translateX(calc(-125% * var(--dir, 1))) skewX(calc(-1 * var(--angle-slant)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-cut {
+    display: none;
+  }
+}
+
+/* The "column" head: the name, year, role and badges hold the left side (sticky) while the right side (picture, summary, body) scrolls. Grid areas place the picture right of the side although it comes first in the markup (phones show it first). */
+.sheet-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 31vw) minmax(0, 700px);
+  grid-template-rows: auto 1fr;
+  gap: 34px 4vw;
+  padding: 15svh 150px 16svh var(--l);
+  min-height: calc(100% + 1px);
+  align-items: start;
+  /* The leaning name's box (not its words) can reach past the screen's edge; clip, so the sheet never scrolls sideways. Clip makes no scroll box, so the side still sticks. */
+  overflow-x: clip;
+}
+.sheet-side {
+  grid-area: 1 / 1 / 3 / 2;
+  position: sticky;
+  top: 15svh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.sheet-lead {
+  grid-area: 1 / 2;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.sheet-body {
+  grid-area: 2 / 2;
+  font-size: 18px;
+  line-height: 1.62;
+}
+/* The space between body blocks; in the components layer, so a block's own margin (a utility) wins. */
+.sheet-body > * + * {
+  margin-top: 1.15em;
+}
+/* No picture: the drawn initials' frame (Initials.tsx), dark like the project slides'. */
+.sheet-initials {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #121315;
+  container-type: size;
+}
+
+/* The name: a black bar in the wide font, leaning at the slant, wrapping line by line with each line its own block (box-decoration-break). Its size (fitEm): the column's width divided by its longest word (--fit-em) and by a third of the whole name (--fit-all, so a long name keeps to about three lines and leans no further than the gap beside it), at most 5.6vw, at least 20px (a very long word then breaks). Focused by script only, so no ring (mockup). */
+.sheet-title {
+  width: max-content;
+  max-width: 100%;
+  font-size: max(20px, min(5.6vw, calc(31vw / var(--fit-em, 6)), calc(31vw / var(--fit-all, 6))));
+  line-height: 1.42;
+  outline: none;
+}
+.sheet-sk {
+  display: block;
+  transform: skewX(calc(-1 * var(--angle-slant)));
+  transform-origin: 0 100%;
+}
+.sheet-bar {
+  background: #000;
+  color: #fff;
+  padding: 0.14em 0.42em 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+/* The year, large in the tall font, and the whole range under it in grey. */
+.sheet-when {
+  margin: 2px 0 -8px 4px;
+}
+.sheet-when b {
+  display: block;
+  font-size: clamp(100px, 14.5vw, 240px);
+  line-height: 0.86;
+  margin-left: -0.03em;
+}
+.sheet-when span {
+  display: block;
+  margin-top: 10px;
+  font-size: 18px;
+  color: #545962;
+}
+/* A project's links: black buttons leaning at the slant (mockup .body .ext), red under the pointer. */
+.sheet-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+  padding-left: 6px;
+  list-style: none;
+}
+.sheet-links a {
+  display: block;
+  background: #000;
+  color: #fff;
+  text-decoration: none;
+  transform: skewX(calc(-1 * var(--angle-slant)));
+  padding: 13px 24px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.sheet-links a:hover {
+  background: var(--color-accent);
+}
+.sheet-links a > span {
+  display: block;
+  transform: skewX(var(--angle-slant));
+}
+
+/* The controls (Close, the neighbours): black shapes leaning at the slant, red under the pointer, the words stood back up. The focus ring (3px red, from the base layer) follows the slant; black under the pointer, where the shape is red. */
+.sheet-btn {
+  position: absolute;
+  z-index: 2;
+  background: #000;
+  color: #fff;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+  transform: var(--sk);
+}
+.sheet-btn:hover {
+  background: var(--color-accent);
+}
+.sheet-btn:hover:focus-visible {
+  outline-color: #000;
+}
+.sheet-btn > span {
+  display: inline-block;
+  transform: var(--un);
+}
+.sheet-shut {
+  right: var(--spacing-pad);
+  top: 66px;
+  padding: 13px 22px;
+  font-size: 17px;
+}
+.sheet-x {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 12px;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  fill: none;
+  vertical-align: -1px;
+}
+/* The neighbours' short names in the wide font, never wider than their shape: cut with an ellipsis. */
+.sheet-nb b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.15;
+}
+
+/* Wide screens, "edges": the neighbours stay on screen as panels at the left and right edges, full height, their names written up them (vertical, turned 191 degrees to lean with the panel). The previous one has a red edge, black under the pointer. */
+@media (min-width: 801px) {
+  .sheet-nb {
+    top: 0;
+    bottom: 0;
+    width: calc(var(--s) + 78px);
+  }
+  .sheet-prev {
+    left: calc(var(--s) * -1);
+    border-right: 10px solid var(--color-accent);
+  }
+  .sheet-prev:hover {
+    border-color: #000;
+  }
+  .sheet-next {
+    right: calc(var(--s) * -1);
+  }
+  .sheet-nb > span {
+    position: absolute;
+    top: 50%;
+    writing-mode: vertical-rl;
+    font-size: 22px;
+    transform: translate(-50%, -50%) var(--un) rotate(191deg);
+  }
+  .sheet-prev > span {
+    left: calc(100% - 42px);
+    top: 36%;
+  }
+  .sheet-next > span {
+    left: 42px;
+    top: 64%;
+  }
+  .sheet-nb b {
+    max-inline-size: 60svh;
+    white-space: nowrap;
+  }
+}
+
+/* Phones: one column (picture, side, body), nothing sticks; the controls are one slanted bar along the bottom with Close in the middle and the neighbours either side, their names on up to two lines. */
+@media (max-width: 800px) {
+  .sheet {
+    --l: 18px;
+  }
+  .sheet-cols {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 84px 18px 170px;
+  }
+  .sheet-lead {
+    margin-top: 24px;
+  }
+  .sheet-side {
+    position: relative;
+    top: 0;
+    gap: 14px;
+  }
+  .sheet-title {
+    font-size: max(
+      20px,
+      min(46px, calc((100vw - 44px) / var(--fit-em, 6)), calc((100vw - 44px) / var(--fit-all, 6)))
+    );
+  }
+  /* Leaning from its middle, so a name of several lines stays inside the 18px margins on both sides. */
+  .sheet-sk {
+    transform-origin: 0 50%;
+  }
+  .sheet-when {
+    margin: 0;
+  }
+  .sheet-when b {
+    font-size: 104px;
+  }
+  .sheet-body {
+    margin-top: 28px;
+    font-size: 17px;
+  }
+  .sheet-btn {
+    top: auto;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    height: 52px;
+    padding: 0 14px;
+    font-size: 16px;
+  }
+  .sheet-shut {
+    left: calc(50% - 58px);
+    right: auto;
+    width: 116px;
+    justify-content: center;
+  }
+  .sheet-nb {
+    width: calc(50% - 36px);
+    white-space: normal;
+    font-size: 12px;
+  }
+  .sheet-nb > span {
+    min-width: 0;
+  }
+  .sheet-prev {
+    left: -30px;
+    padding-left: 48px;
+  }
+  .sheet-next {
+    right: -30px;
+    padding-right: 48px;
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .sheet-nb b {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
 }

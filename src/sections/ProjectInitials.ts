@@ -2,10 +2,11 @@ import { cellSize, drawnLevels, seeded } from '@/lib/drawn'
 import { glyphGrid } from '@/lib/glyphs'
 
 /**
- * A project without a picture gets its initials drawn in the tattoo's characters (mockup drawn()):
+ * A project or job without a picture gets its initials drawn in the tattoo's characters (mockup drawn()):
  * heavy characters where the letters are, in white, grey and now and then red, over a faint scatter
  * of light ones. Drawn once (no animation), sized to its frame, at most 2 device pixels per CSS
- * pixel, and drawn again 150 ms after the frame changes size. Loaded lazily by ProjectSlides.
+ * pixel, and drawn again 150 ms after the frame changes size. Loaded lazily by ProjectSlides and
+ * DrawInitials (the details); the canvases come from Initials.tsx.
  * Returns a function that stops watching the sizes.
  */
 export function drawInitials(canvases: HTMLCanvasElement[]): () => void {

@@ -99,6 +99,9 @@ describe('test-only pages answer 404 outside the fixture build', () => {
   it('includes the contact page', () => {
     expect(pages).toContain('%5F%5Fcontact')
   })
+  it('includes the details page', () => {
+    expect(pages).toContain('%5F%5Fdetails')
+  })
   for (const d of pages) {
     it(`${decodeURIComponent(d)}: checks the guard per request and is never indexed`, () => {
       const src = readFileSync(join(dir, d, 'page.tsx'), 'utf8')

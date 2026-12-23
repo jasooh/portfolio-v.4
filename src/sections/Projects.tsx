@@ -1,7 +1,7 @@
-import { initialsOf } from '@/lib/glyphs'
 import { alternates, isLongName } from '@/lib/projects'
 import type { Project } from '@/lib/types'
 import { Badges } from './Badges'
+import { Initials } from './Initials'
 import { OpenLink } from './OpenLink'
 import { Picture } from './Picture'
 import { ProjectSlides } from './ProjectSlides'
@@ -89,19 +89,7 @@ export function Projects({ projects }: { projects: Project[] }) {
                         className="proj-pic block h-full w-full max-w-none object-cover"
                       />
                     ) : (
-                      <>
-                        {/* The initials in the tall font, until the drawing covers them (and for good without scripts). */}
-                        <span aria-hidden="true" data-initials-text className="proj-initials tall">
-                          {initialsOf(project.name)}
-                        </span>
-                        <canvas
-                          role="img"
-                          aria-label={project.name}
-                          data-initials={initialsOf(project.name)}
-                          data-seed={i}
-                          className="absolute inset-0 h-full w-full"
-                        />
-                      </>
+                      <Initials name={project.name} seed={i} />
                     )}
                   </div>
                 </div>

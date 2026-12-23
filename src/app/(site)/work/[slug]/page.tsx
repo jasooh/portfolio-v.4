@@ -1,12 +1,10 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { formatRange } from '@/lib/dates'
 import { getJobDetails, getJobs } from '@/lib/content'
 import { neighbours } from '@/lib/neighbours'
-import { Details, type Neighbour } from '@/sections/Details'
-import { Picture } from '@/sections/Picture'
-import { RichText } from '@/sections/RichText'
+import type { Job } from '@/lib/types'
+import { JobDetails, neighbourLink } from '@/sections/DetailsContent'
 
 export const revalidate = 21600
 
@@ -31,23 +29,7 @@ export default async function JobPage({ params }: Props) {
   if (!found) notFound()
   const { job, body } = found
   const { previous, next } = neighbours(await getJobs(), slug)
-  const toLink = (j: { slug: string; shortName: string } | null): Neighbour | null =>
-    j ? { href: `/work/${j.slug}`, shortName: j.shortName } : null
+  const toLink = (j: Job | null) => (j ? neighbourLink(`/work/${j.slug}`, j.shortName, j.company) : null)
 
-  return (
-    <Details kind="work" slug={slug} title={job.company} previous={toLink(previous)} next={toLink(next)}>
-      <p>{job.role}</p>
-      <p>{formatRange(job.start, job.end)}</p>
-      {job.summary && <p>{job.summary}</p>}
-      {job.stack.length > 0 && (
-        <ul aria-label="Built with">
-          {job.stack.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      )}
-      {job.picture && <Picture picture={job.picture} />}
-      <RichText value={body} />
-    </Details>
-  )
+  return <JobDetails job={job} body={body} previous={toLink(previous)} next={toLink(next)} />
 }

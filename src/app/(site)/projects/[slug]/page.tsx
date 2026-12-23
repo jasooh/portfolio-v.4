@@ -3,9 +3,8 @@ import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getProjectDetails, getProjects } from '@/lib/content'
 import { neighbours } from '@/lib/neighbours'
-import { Details, type Neighbour } from '@/sections/Details'
-import { Picture } from '@/sections/Picture'
-import { RichText } from '@/sections/RichText'
+import type { Project } from '@/lib/types'
+import { ProjectDetails, neighbourLink } from '@/sections/DetailsContent'
 
 export const revalidate = 21600
 
@@ -30,39 +29,7 @@ export default async function ProjectPage({ params }: Props) {
   if (!found) notFound()
   const { project, body } = found
   const { previous, next } = neighbours(await getProjects(), slug)
-  const toLink = (p: { slug: string; shortName: string } | null): Neighbour | null =>
-    p ? { href: `/projects/${p.slug}`, shortName: p.shortName } : null
+  const toLink = (p: Project | null) => (p ? neighbourLink(`/projects/${p.slug}`, p.shortName, p.name) : null)
 
-  return (
-    <Details
-      kind="projects"
-      slug={slug}
-      title={project.name}
-      previous={toLink(previous)}
-      next={toLink(next)}
-    >
-      <p>{project.year}</p>
-      {project.summary && <p>{project.summary}</p>}
-      {project.stack.length > 0 && (
-        <ul aria-label="Built with">
-          {project.stack.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      )}
-      {project.links.length > 0 && (
-        <ul aria-label="Links">
-          {project.links.map((link) => (
-            <li key={link.url}>
-              <a href={link.url} rel="noopener noreferrer">
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
-      {project.picture && <Picture picture={project.picture} />}
-      <RichText value={body} />
-    </Details>
-  )
+  return <ProjectDetails project={project} body={body} previous={toLink(previous)} next={toLink(next)} />
 }
