@@ -65,6 +65,68 @@ const plainShape = (page: Page, root: string) =>
     }),
   )
 
+/** With scripts but nothing sticking: every slide after the first has the slanted edge, and they follow one another without overlapping. */
+async function expectEdgedStack(page: Page) {
+  const shape = await plainShape(page, '#projects')
+  expect(shape.map((s) => s.position)).toEqual(['relative', 'relative'])
+  expect(shape[0].clip).toBe('none')
+  expect(shape[1].clip).toContain('polygon')
+  expect(shape[1].top).toBeGreaterThanOrEqual(shape[0].bottom - 1)
+  const [sw, cw] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ])
+  expect(sw).toBeLessThanOrEqual(cw)
+}
+
+/** The panel picture: placed absolutely, it reaches the side of the screen (right, or left when flipped) and the foot of its slide. */
+async function expectPanel(page: Page) {
+  for (const [slug, side] of [
+    ['first-project', 'right'],
+    ['second-project', 'left'],
+  ]) {
+    await scrollToSlide(page, `#projects-${slug}`)
+    const r = await page.locator(`#projects-${slug}`).evaluate((a) => {
+      const shot = a.querySelector<HTMLElement>('.proj-shot')!
+      const f = a.querySelector('[data-frame]')!.getBoundingClientRect()
+      return {
+        position: getComputedStyle(shot).position,
+        left: f.left,
+        right: f.right,
+        bottom: f.bottom,
+        slideBottom: a.getBoundingClientRect().bottom,
+        vw: document.documentElement.clientWidth,
+        clip: getComputedStyle(a.querySelector('[data-frame]')!).clipPath,
+      }
+    })
+    expect(r.position, slug).toBe('absolute')
+    if (side === 'right') expect(Math.round(r.right), slug).toBe(r.vw)
+    else expect(Math.round(r.left), slug).toBe(0)
+    expect(Math.abs(r.bottom - r.slideBottom), slug).toBeLessThan(2)
+    expect(r.clip, slug).toContain('polygon')
+  }
+}
+
+/** /#projects-second-project scrolls to the slide's content (just past its red edge), with the content on top. */
+async function expectLanding(page: Page) {
+  await page.goto('/#projects-second-project')
+  await expect
+    .poll(() =>
+      page
+        .locator('#projects-second-project .proj-pin')
+        .evaluate((el) => Math.round(el.getBoundingClientRect().top)),
+    )
+    .toBeGreaterThanOrEqual(-2)
+  const top = await page
+    .locator('#projects-second-project .proj-pin')
+    .evaluate((el) => el.getBoundingClientRect().top)
+  expect(Math.abs(top)).toBeLessThan(3)
+  expect(await uncovered(page, '#open-projects-second-project')).toEqual({
+    onScreen: true,
+    mine: true,
+  })
+}
+
 test.describe('home page', () => {
   test('every project is an article with its name as a heading, its year, summary and links', async ({
     page,
@@ -144,23 +206,36 @@ test.describe('home page', () => {
   })
 
   test('the drawing code is not part of the first JavaScript', async ({ page }) => {
-    const scripts: string[] = []
-    page.on('request', (r) => r.resourceType() === 'script' && scripts.push(r.url()))
+    const late: string[] = []
     await page.goto('/')
     const first = await page.evaluate(() =>
       [...document.querySelectorAll('script[src]')].map((s) => (s as HTMLScriptElement).src),
     )
+    page.on('request', (r) => r.resourceType() === 'script' && late.push(r.url()))
+    await page.locator('#projects-second-project').scrollIntoViewIfNeeded()
     await expect(page.locator('#projects-second-project canvas')).toHaveAttribute('data-drawn', '1')
-    // Some chunk loaded later than the page's own script tags: the drawing.
-    expect(scripts.some((u) => !first.includes(u))).toBe(true)
+    // The drawing's ground colour (#121315) is only in its own chunk: in none of the scripts the
+    // home page links, and in one loaded later. (The drawing may already have loaded before the
+    // listener started, so all scripts are read back from the server.)
+    const body = async (u: string) => (await page.request.get(u)).text()
+    for (const u of first) expect(await body(u), u).not.toContain('#121315')
+    const all = await page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .map((e) => e.name)
+        .filter((n) => n.endsWith('.js')),
+    )
+    const later = [...new Set([...all, ...late])].filter((u) => !first.includes(u))
+    const bodies = await Promise.all(later.map(body))
+    expect(bodies.some((b) => b.includes('#121315'))).toBe(true)
   })
 
-  test('desktop: slides stick and stack behind a slanted red edge; phones: a plain stack', async ({
+  test('slides keep a slanted red edge; desktop slides stick and stack, phones follow one another', async ({
     page,
   }) => {
     await page.goto('/')
-    const shape = await plainShape(page, '#projects')
     if (desktop()) {
+      const shape = await plainShape(page, '#projects')
       expect(shape.map((s) => s.position)).toEqual(['sticky', 'sticky'])
       expect(shape[0].clip).toBe('none')
       expect(shape[1].clip).toContain('polygon')
@@ -180,9 +255,7 @@ test.describe('home page', () => {
         .evaluate((el) => el.getBoundingClientRect().top)
       expect(firstTop).toBeLessThanOrEqual(0)
     } else {
-      expect(shape.map((s) => s.position)).toEqual(['static', 'static'])
-      expect(shape.map((s) => s.clip)).toEqual(['none', 'none'])
-      expect(shape[1].top).toBeGreaterThanOrEqual(shape[0].bottom - 1)
+      await expectEdgedStack(page)
     }
   })
 
@@ -218,7 +291,7 @@ test.describe('home page', () => {
       await page.keyboard.press('Tab')
       const id = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement
-        return el.closest('#projects') ? el.id || el.textContent : null
+        return el.closest('#projects') ? el.id || el.textContent : null // (link words include the hidden "for <name>")
       })
       if (!id || order.includes(id)) continue
       order.push(id)
@@ -228,7 +301,11 @@ test.describe('home page', () => {
       await page.waitForTimeout(100)
       expect(await uncovered(page, sel), id).toEqual({ onScreen: true, mine: true })
     }
-    expect(order).toEqual(['open-projects-first-project', 'Site', 'open-projects-second-project'])
+    expect(order).toEqual([
+      'open-projects-first-project',
+      'Site for First Project',
+      'open-projects-second-project',
+    ])
     // Back again: the first slide's link comes out from under the second.
     await page.keyboard.press('Shift+Tab')
     await page.keyboard.press('Shift+Tab')
@@ -315,28 +392,39 @@ test.describe('home page', () => {
 })
 
 test.describe('reduced motion', () => {
-  test('slides are plain stacked cards; the name bar is in place at once', async ({ page }) => {
+  test('slides keep their edge and panel picture but follow one another; the name bar is in place at once', async ({
+    page,
+  }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
-    const shape = await plainShape(page, '#projects')
-    expect(shape.map((s) => s.position)).toEqual(['static', 'static'])
-    expect(shape.map((s) => s.clip)).toEqual(['none', 'none'])
-    expect(shape[1].top).toBeGreaterThanOrEqual(shape[0].bottom - 1)
+    await expectEdgedStack(page)
+    if (desktop()) await expectPanel(page)
     await page.locator('#projects-second-project').scrollIntoViewIfNeeded()
     const m = await page
       .locator('#projects-second-project h3')
       .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform))
     expect(Math.abs(m.e)).toBeLessThan(0.5)
   })
+
+  test('an address of a project lands on its content, past the edge', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expectLanding(page)
+  })
 })
 
-test('desktop with a short screen: plain stacked cards', async ({ page }) => {
+test('desktop with a short screen: slides keep their edge and panel picture but do not stick', async ({
+  page,
+}) => {
   test.skip(!desktop(), 'desktop only')
   await page.setViewportSize({ width: 1200, height: 540 })
   await page.goto('/')
-  const shape = await plainShape(page, '#projects')
-  expect(shape.map((s) => s.position)).toEqual(['static', 'static'])
-  expect(shape[1].top).toBeGreaterThanOrEqual(shape[0].bottom - 1)
+  await expectEdgedStack(page)
+  await expectPanel(page)
+  await expectLanding(page)
+})
+
+test('an address of a project lands on its content, past the edge', async ({ page }) => {
+  await expectLanding(page)
 })
 
 test('without JavaScript the projects are plain stacked cards with working links', async ({

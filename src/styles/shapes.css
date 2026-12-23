@@ -795,6 +795,7 @@ h2 {
   font-size: 20px;
 }
 .proj-name > span {
+  hyphens: auto;
   background: var(--bar);
   color: var(--on-bar);
   padding: 0.14em 0.42em 0.1em;
@@ -863,36 +864,39 @@ h2 {
   }
 }
 
-/* The slides: large screens (above 800 by 560) with scripts and motion. Each card is one screen of content under a slanted top --d tall (the 11 degree slant across the full width) with a red edge --e. It sticks with its content filling the screen, so the next slides over it; the first has no edge. Its address (/#projects-<slug>) scrolls past the edge to the content. */
-@media screen and (prefers-reduced-motion: no-preference) and (min-width: 801px) and (min-height: 561px) {
+/* With scripts, every card is a slide: its content under a slanted top --d tall (the 11 degree slant across the full width) with a red edge --e, at every width (the first has no edge). Its address (/#projects-<slug>) scrolls past the edge to the content (a negative scroll margin). Nothing sticks here; see the sticky rule at the end. */
+.js .proj {
+  --d: calc(tan(var(--angle-slant)) * 100vw);
+  --e: 14px;
+  position: relative;
+  top: 0;
+  padding-top: calc(var(--d) + var(--e));
+  scroll-margin-top: calc((var(--d) + var(--e)) * -1);
+  background: var(--color-accent);
+  clip-path: polygon(0 var(--d), 100% 0, 100% 100%, 0 100%);
+}
+.js .proj:first-child {
+  --d: 0px;
+  --e: 0px;
+  clip-path: none;
+}
+/* The slide's own colour and grid lines, cut the red edge's width below the slanted top. */
+.js .proj::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0 / calc(100% / 7) 100%,
+    var(--bg);
+  clip-path: polygon(0 calc(var(--d) + var(--e)), 100% var(--e), 100% 100%, 0 100%);
+}
+.js .proj:first-child::before {
+  clip-path: none;
+}
+/* Wider screens with scripts, whatever the motion setting or height: each slide is one screen of content, the picture in the panel shape. */
+@media (min-width: 801px) {
   .js .proj {
-    --d: calc(tan(var(--angle-slant)) * 100vw);
-    --e: 14px;
-    position: sticky;
-    top: calc((var(--d) + var(--e)) * -1);
     height: calc(100svh + var(--d) + var(--e));
-    padding-top: calc(var(--d) + var(--e));
-    scroll-margin-top: calc((var(--d) + var(--e)) * -1);
-    background: var(--color-accent);
-    clip-path: polygon(0 var(--d), 100% 0, 100% 100%, 0 100%);
-  }
-  .js .proj:first-child {
-    --d: 0px;
-    --e: 0px;
-    clip-path: none;
-  }
-  /* The slide's own colour and grid lines, cut the red edge's width below the slanted top. */
-  .js .proj::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0 / calc(100% / 7) 100%,
-      var(--bg);
-    clip-path: polygon(0 calc(var(--d) + var(--e)), 100% var(--e), 100% 100%, 0 100%);
-  }
-  .js .proj:first-child::before {
-    clip-path: none;
   }
   .js .proj-pin {
     height: 100svh;
@@ -929,5 +933,12 @@ h2 {
   }
   .js .proj[data-flip] .proj-head {
     width: 39vw;
+  }
+}
+/* Sticking: only above 800 by 560 with motion allowed. Each slide sticks with its content filling the screen, so the next slides over it. Phones, short screens and reduced motion keep the same slides one after another (the mockup's rules). */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 801px) and (min-height: 561px) {
+  .js .proj {
+    position: sticky;
+    top: calc((var(--d) + var(--e)) * -1);
   }
 }

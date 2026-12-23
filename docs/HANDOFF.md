@@ -73,7 +73,7 @@ The plan has the full steps and tests.
 - [x] Task 2b: shared scroll triggers
 - [x] Task 3: bands and the wipe between sections
 - [x] Task 4: work panels (slanted, newest open, scroll and buttons pick the open one, phone stack, tattoo on desktop). Test-only page `/__panels?n=…` (fixture builds only)
-- [x] Task 5: project slides (sticky full-screen slides behind a slanted red edge on large screens with motion, plain cards everywhere else, "panel" picture, name bar slide-in as the `bar` reveal preset, initials drawn in characters for projects without a picture, shared `Badges`). Test-only page `/__projects?n=…` (fixture builds only)
+- [x] Task 5: project slides (slides behind a slanted red edge at every width with scripts, sticking only above 800 by 560 with motion, plain cards without scripts, "panel" picture, name bar slide-in as the `bar` reveal preset, initials drawn in characters for projects without a picture, shared `Badges`). Test-only page `/__projects?n=…` (fixture builds only)
 - [ ] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
 - [ ] Phone and reduced motion versions, built together with each section
 - [ ] Test on a real iPhone at the end of each section. The mockup has never been on a real phone
@@ -81,7 +81,7 @@ The plan has the full steps and tests.
 ### Watch items
 
 - Home page JavaScript: 187.1 KB gzip after Task 5 (target 170 KB; Task 4 left it at 186.8 KB, Task 5 added 0.4 KB; the tattoo and the drawn initials load later). Find savings before launch.
-- Project slides on phones have no slanted red edge between them (the mockup has one); they are plain cards there, as asked for Task 5. Ask Justin whether phones should get the edge back.
+- Project slides keep their slanted red edge at every width with scripts; they stick only on screens above 800 by 560 with motion allowed. Phones, short screens and reduced motion show the same slides one after another (as in the mockup). Without scripts they are plain cards.
 - Work panels on a real iPhone: not checked yet (the stage is pinned with `position: sticky` and `svh` units).
 - Phone menu over the lily: on 375 px the hero's lily reaches the menu; today 2 letter pixels of "Work" sit on a grey glyph at about 2.4:1 (everything over paper is 9.5:1 or better). Fine now; recheck if the lily crop, menu or name changes (`tests/e2e/hero.spec.ts` logs the numbers).
 

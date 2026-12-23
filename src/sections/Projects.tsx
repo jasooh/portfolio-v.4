@@ -76,6 +76,7 @@ export function Projects({ projects }: { projects: Project[] }) {
                     {project.links.map((l) => (
                       <a key={l.url} href={l.url} rel="noopener noreferrer" className={link}>
                         {l.label}
+                        <span className="sr-only"> for {project.name}</span>
                       </a>
                     ))}
                   </div>
