@@ -12,9 +12,9 @@ Written 22 December 2026, when the work moved to a new computer.
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
 | Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
-| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. Done on branch `foundation`: Task 1 (Studio at `/studio`), Task 3 (dates), the code of Task 2 (draft check, noindex, image settings) and Task 5 (all fields). Sanity project `hvobw0bj` and the Vercel preview work. Task 6 data layer, webhook and draft preview are in, and Task 8 (the scroll, shareable links and browser suite, 34 passing browser tests) is built unstyled. Task 2, 4, 7 and 9 still have steps open |
+| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Plan 1 code is built, reviewed and merged to `main` (Tasks 1 to 8, plus the code of Task 4). Open hand steps: Studio upload checks, seeding content, the backup workflows and one real restore, Justin's trial (Task 9). Sanity project `hvobw0bj`, Vercel preview and the publish webhook work |
 
-**Next action:** Justin tries the Studio fields by hand (create a job and a project, try a bad link, an SVG and an 11 MB picture, save a draft, run `npm run check:dataset`), then Task 6 (needs `SANITY_API_READ_TOKEN` and `SANITY_WEBHOOK_SECRET` in Vercel and `.env.local`) and Task 4 (backups; needs `age` and a backup token).
+**Next action:** (1) Studio hand-check: bad link, SVG, 11 MB picture, details pictures need alt text. (2) Make a `portfolio-seed` Editor token, add `SANITY_API_WRITE_TOKEN` to `.env.local`, run `npm run seed -- --dataset development`, check it in `/studio`, then production with `--yes-production`. (3) Rerun the backup workflows (the text one failed only because production was empty, under 1 KB) and do the real restore into `development` (see `docs/restore.md`). (4) Task 9.
 
 ## Setting up the new computer
 
@@ -45,13 +45,13 @@ To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` a
 The plan has the full steps and tests.
 
 - [x] **Task 1.** Remove Payload, add the Sanity Studio at `/studio`, with upload rules (the Payload version of Task 1 was built and reviewed, then replaced)
-- [ ] **Task 2.** Private preview link, with uploads working. Code done and the preview works with noindex. Open: upload checks by hand (needs the Task 5 fields), `check:dataset` with a real draft
+- [ ] **Task 2.** Private preview link, with uploads working. Done: preview, noindex header, draft check, token and webhook all proven. Open: the upload checks by hand (SVG and 11 MB picture refused)
 - [x] **Task 3.** Dates, job order and the "currently" line
-- [ ] **Task 4.** Encrypted backups, with one real restore
+- [ ] **Task 4.** Encrypted backups, with one real restore. Code merged. Export and encryption work (key must be a classic age key: `age-keygen -pq=false`). Open: back up a non-empty dataset and do one real restore
 - [x] **Task 5.** Every field Justin can edit (Justin's hand check in `/studio` still to do)
-- [ ] **Task 6.** Site data, rebuild on publish, draft preview
-- [ ] **Task 7.** Content moved from the current site
-- [ ] **Task 8.** The scroll page and shareable links, unstyled
+- [x] **Task 6.** Site data, rebuild on publish, draft preview
+- [ ] **Task 7.** Content moved from the current site. Code merged. Open: run the seed on `development`, then `production`, and fix its open items in the Studio
+- [x] **Task 8.** The scroll page and shareable links, unstyled
 - [ ] **Task 9.** Justin tries it without help
 
 ### Plan 2: look (architecture plan, build step 4)
