@@ -2,11 +2,19 @@ import { expect, test, pageWithoutJs, SPARSE } from './helpers'
 
 const dialog = (page: import('@playwright/test').Page) => page.getByRole('dialog')
 
+// The work pictures load lazily (the band above puts them below the first screen), and the test's
+// stand-in picture is square, so the page grows when they arrive. Waits for that before measuring.
+async function settlePictures(page: import('@playwright/test').Page) {
+  await page.waitForFunction(() => [...document.querySelectorAll('#work img')].every((i) => (i as HTMLImageElement).complete))
+  await page.locator('#open-work-acme').scrollIntoViewIfNeeded()
+}
+
 test('opening a job changes the address and keeps the scroll where it was', async ({ page }) => {
   await page.goto('/')
   const link = page.locator('#open-work-acme')
   await page.evaluate(() => window.scrollTo(0, 120))
   await link.scrollIntoViewIfNeeded()
+  await settlePictures(page)
   const before = await page.evaluate(() => window.scrollY)
   expect(before).toBeGreaterThan(50)
   await link.click()
@@ -21,6 +29,7 @@ test('Back closes it in one step, even after moving through three neighbours', a
   const link = page.locator('#open-work-acme')
   await page.evaluate(() => window.scrollTo(0, 120))
   await link.scrollIntoViewIfNeeded()
+  await settlePictures(page)
   const before = await page.evaluate(() => window.scrollY)
   await link.click()
   await expect(page).toHaveURL(/\/work\/acme$/)

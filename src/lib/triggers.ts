@@ -25,3 +25,29 @@ export function nextIn(current: boolean, intersecting: boolean, repeat: boolean)
 export function canFlip(startedAt: number, now: number, durationMs: number): boolean {
   return now >= startedAt + durationMs
 }
+
+/** How far through its pinned part a tall element is: 0 when its top reaches the top edge, 1 when its bottom reaches the bottom edge. */
+export function pinnedProgressOf(rect: { top: number; height: number }, viewportHeight: number): number {
+  const run = rect.height - viewportHeight
+  if (run <= 0) return rect.top < 0 ? 1 : 0
+  return Math.min(1, Math.max(0, -rect.top / run))
+}
+
+/** Smoothed scroll speed in px per frame: moves 14% towards the latest step `dy` (as in the mockup), and snaps to 0 when tiny. */
+export function nextVelocity(v: number, dy: number): number {
+  const next = v + (dy - v) * 0.14
+  return Math.abs(next) < 0.05 ? 0 : next
+}
+
+/** Removes `item` from every group; deletes and returns the keys whose groups are now empty. */
+export function dropFromGroups<K, V>(groups: Map<K, V[]>, item: V): K[] {
+  const emptied: K[] = []
+  groups.forEach((list, key) => {
+    const i = list.indexOf(item)
+    if (i < 0) return
+    list.splice(i, 1)
+    if (list.length === 0) emptied.push(key)
+  })
+  for (const key of emptied) groups.delete(key)
+  return emptied
+}

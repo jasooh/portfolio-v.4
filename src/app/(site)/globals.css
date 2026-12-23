@@ -5,6 +5,14 @@
 /* Phones are 800px and narrower: use max-[800px]:. Reduced motion: use motion-reduce:. No dark: variant. */
 /* js: styles only apply once the inline script in the layout has put .js on <html>. */
 @custom-variant js (&:where(.js *, .js));
+/* moving: scripts run, on a screen, and the visitor allows motion. Pinned and scrubbed shapes (the bands) only take their moving form here; otherwise they stay plain. */
+@custom-variant moving {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    &:where(.js *, .js) {
+      @slot;
+    }
+  }
+}
 
 @theme {
   --color-paper: #ecedef;

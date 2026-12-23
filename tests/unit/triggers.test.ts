@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canFlip, clampDelay, clampThreshold, nextIn, progressOf } from '@/lib/triggers'
+import { canFlip, clampDelay, clampThreshold, dropFromGroups, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
 
 describe('clampThreshold', () => {
   it('keeps a good value, clamps to 0..1, and falls back to 0.3', () => {
@@ -57,5 +57,56 @@ describe('canFlip', () => {
     expect(canFlip(1000, 1600, 600)).toBe(true)
     expect(canFlip(1000, 5000, 600)).toBe(true)
     expect(canFlip(1000, 1000, 0)).toBe(true)
+  })
+})
+
+describe('pinnedProgressOf', () => {
+  it('is 0 until the top reaches the top edge and 1 once the bottom reaches the bottom edge', () => {
+    expect(pinnedProgressOf({ top: 300, height: 2300 }, 1000)).toBe(0)
+    expect(pinnedProgressOf({ top: 0, height: 2300 }, 1000)).toBe(0)
+    expect(pinnedProgressOf({ top: -1300, height: 2300 }, 1000)).toBe(1)
+    expect(pinnedProgressOf({ top: -5000, height: 2300 }, 1000)).toBe(1)
+  })
+  it('follows -top / (height - viewport) in between', () => {
+    expect(pinnedProgressOf({ top: -650, height: 2300 }, 1000)).toBeCloseTo(0.5)
+    expect(pinnedProgressOf({ top: -130, height: 2300 }, 1000)).toBeCloseTo(0.1)
+  })
+  it('gives 0 or 1 for an element no taller than the screen', () => {
+    expect(pinnedProgressOf({ top: 10, height: 1000 }, 1000)).toBe(0)
+    expect(pinnedProgressOf({ top: -10, height: 800 }, 1000)).toBe(1)
+  })
+})
+
+describe('nextVelocity', () => {
+  it('moves 14% of the way towards the latest scroll step, like the mockup', () => {
+    expect(nextVelocity(0, 100)).toBeCloseTo(14)
+    expect(nextVelocity(14, 100)).toBeCloseTo(26.04)
+    expect(nextVelocity(10, -10)).toBeCloseTo(7.2)
+  })
+  it('settles to exactly 0 once it is tiny, so the loop can stop', () => {
+    expect(nextVelocity(0.05, 0)).toBe(0)
+    expect(nextVelocity(-0.05, 0)).toBe(0)
+    expect(nextVelocity(1, 0)).toBeCloseTo(0.86)
+  })
+})
+
+describe('dropFromGroups', () => {
+  it('removes an item and returns the keys whose groups became empty, which it deletes', () => {
+    const a = { n: 'a' }
+    const b = { n: 'b' }
+    const groups = new Map<string, object[]>([
+      ['stage1', [a]],
+      ['stage2', [a, b]],
+    ])
+    expect(dropFromGroups(groups, a)).toEqual(['stage1'])
+    expect([...groups.keys()]).toEqual(['stage2'])
+    expect(groups.get('stage2')).toEqual([b])
+    expect(dropFromGroups(groups, b)).toEqual(['stage2'])
+    expect(groups.size).toBe(0)
+  })
+  it('does nothing for an item in no group', () => {
+    const groups = new Map<string, object[]>([['s', [{}]]])
+    expect(dropFromGroups(groups, {})).toEqual([])
+    expect(groups.size).toBe(1)
   })
 })

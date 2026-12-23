@@ -27,6 +27,10 @@ export default function TriggersFixture() {
       <p id="late" data-reveal="fade" data-threshold="0.9" className={block}>threshold 0.9</p>
       <p id="slow" data-reveal="up" data-reveal-repeat style={{ ['--reveal-ms' as string]: 1200 }} className={block}>slow repeat</p>
       <div id="scrub" data-scrub className="my-[90vh] h-[100vh] bg-black" />
+      {/* A tall track whose child sticks to the top for the extra height, like a band. */}
+      <div id="track" className="stage relative h-[230vh]">
+        <div id="sticky" data-scrub="sticky" className="sticky top-0 h-screen bg-black" />
+      </div>
       <div className="h-[100vh]" />
     </div>
   )

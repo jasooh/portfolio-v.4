@@ -8,7 +8,8 @@ test('axe finds no problems on /, a job, a project and the 404 page', async ({ p
     // axe ignores mix-blend-mode, so it would read the menu's white links as white on paper. On screen
     // they are drawn with difference blending (near-black on paper, white on black; look.spec checks
     // the blend), so the menu gets every rule except colour contrast.
-    const page1 = await new AxeBuilder({ page }).exclude('body header').analyze()
+    // The bands are decorative text (aria-hidden); bands.spec runs every rule but contrast on them.
+    const page1 = await new AxeBuilder({ page }).exclude('body header').exclude('[data-band]').analyze()
     // Some pages (the 404) have no menu.
     const menu = (await page.locator('body header').count())
       ? (

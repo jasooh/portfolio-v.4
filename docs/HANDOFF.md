@@ -11,7 +11,7 @@ Written 22 December 2026, when the work moved to a new computer.
 | Mockup of the whole site | Finished, all style choices locked in |
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Code built and merged to `main`; hand steps still open (below) |
-| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance) and Task 2b (shared scroll triggers) done. **Next: Task 3** |
+| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance), Task 2b (shared scroll triggers) and Task 3 (bands and the wipe between sections) done. **Next: Task 4 (Work)** |
 | Build plan 3 (services and launch) | Not written, on purpose. Written when plan 2 is finished |
 | Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Plan 1 code is built, reviewed and merged to `main` (Tasks 1 to 8, plus the code of Task 4). Open hand steps: Studio upload checks, seeding content, the backup workflows and one real restore, Justin's trial (Task 9). Sanity project `hvobw0bj`, Vercel preview and the publish webhook work |
 
@@ -22,7 +22,7 @@ Written 22 December 2026, when the work moved to a new computer.
 Scrubbed = follows scroll position. Reveal = fires once past a threshold and runs to the end, whatever the visitor does next.
 
 1. Reveal: `<div data-reveal="up">` (presets: `fade`, `up`, `left`, `right`, `slant`). Extras: `data-threshold="0.3"`, `data-delay="120"` (ms), `data-reveal-repeat` (plays out and in, never half-way), `style="--reveal-ms:900"` (duration, default 600). Styles can key on `data-[in=true]:`.
-2. Scrub: `<div data-scrub style={{ transform: 'translateX(calc(var(--p, 0) * 40vw))' }}>`. `--p` runs 0 to 1 while it crosses the screen; `data-scrub="sticky"` uses the nearest parent `.stage`. Under reduced motion `--p` is never set, so always write `var(--p, 0)`.
+2. Scrub: `<div data-scrub style={{ transform: 'translateX(calc(var(--p, 0) * 40vw))' }}>`. `--p` runs 0 to 1 while it crosses the screen. `--v` is the smoothed scroll speed (px per frame, signed, 0 at rest; only updated while on screen). Pinned effects: make the tall element `.stage` and put `data-scrub="sticky"` on its sticking child; `--p` then follows the `.stage`, and `--pin` runs 0 to 1 through the pinned part (top at the top edge to bottom at the bottom edge). See `Band.tsx`. Under reduced motion none of these are set, so always write `var(--p, 0)` (and `--pin`, `--v` the same way). For styles that should exist only when moving (scripts on, screen, motion allowed) use the `moving:` variant.
 3. Rule: no per-section scroll listeners or observers. Use `data-reveal` or `data-scrub`. If a new effect needs more, extend `src/lib/triggers.ts` and its tests (`src/sections/Triggers.tsx` is the only code that watches the scroll).
 4. Animate only `transform`, `opacity`, `clip-path` and CSS variables, never width, height or top.
 
@@ -69,7 +69,8 @@ The plan has the full steps and tests.
 - [x] Write the plan from the code that exists by then
 - [x] Task 1: type, colour, menu and base page. Task 1b: base look moved to Tailwind
 - [x] Task 2: name (the hero), phrase line, drawn lily, strip entrance
-- [ ] Task 2b: shared scroll triggers (next)
+- [x] Task 2b: shared scroll triggers
+- [x] Task 3: bands and the wipe between sections
 - [ ] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
 - [ ] Phone and reduced motion versions, built together with each section
 - [ ] Test on a real iPhone at the end of each section. The mockup has never been on a real phone

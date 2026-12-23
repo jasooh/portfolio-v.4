@@ -192,13 +192,15 @@ test('scrolling the whole page shifts nothing', async ({ page }) => {
 
 test('one observer and one scroll listener serve every element', async ({ page }) => {
   // Counts constructions and listeners (wrapping the globals before load). The hero builds its own
-  // observer on every page, so Triggers' share is the difference against a page with no markup.
+  // observer on every page. Every page also has the bands (the home page sits behind the details),
+  // so Triggers is already running on the job page: the fixture page's extra elements must add no
+  // observer and no listener, and one observer serves the bands' stages and every fixture element.
   await page.addInitScript(`
     window.__io = 0; window.__scroll = 0; window.__users = new Set();
     const IO = window.IntersectionObserver;
     window.IntersectionObserver = class extends IO {
       constructor(...a) { super(...a); window.__io++ }
-      observe(el) { if (el.matches && el.matches('[data-reveal],[data-scrub]')) window.__users.add(this); return super.observe(el) }
+      observe(el) { if (el.matches && el.matches('[data-reveal],[data-scrub],.stage')) window.__users.add(this); return super.observe(el) }
     };
     const add = EventTarget.prototype.addEventListener;
     EventTarget.prototype.addEventListener = function (type, ...r) {
@@ -214,13 +216,13 @@ test('one observer and one scroll listener serve every element', async ({ page }
   await page.goto('/work/acme')
   await page.waitForTimeout(1200)
   const base = await counts()
-  expect(base.users).toBe(0)
+  expect(base.users).toBe(1)
   await page.goto(PAGE)
   await page.waitForTimeout(1200)
   const fixture = await counts()
   expect(fixture.users).toBe(1)
-  expect(fixture.io - base.io).toBe(1)
-  expect(fixture.scroll - base.scroll).toBe(1)
+  expect(fixture.io - base.io).toBe(0)
+  expect(fixture.scroll - base.scroll).toBe(0)
 })
 
 for (const [id, ms] of [
@@ -279,4 +281,68 @@ test('once mode: leaving mid-entrance and coming back still ends fully shown', a
   await expect(page.locator('#up')).toHaveAttribute('data-in', 'true')
   await expect.poll(async () => (await state(page, '#up')).opacity).toBe('1')
   await expect.poll(async () => (await state(page, '#up')).transform).toBe('none')
+})
+
+/** Scrolls so the top of the element is `top` px from the top of the screen. */
+const scrollTop = (page: Page, sel: string, top: number) =>
+  page.evaluate(
+    ([s, t]) => {
+      const r = document.querySelector(s as string)!.getBoundingClientRect()
+      window.scrollTo({ top: r.top + scrollY - (t as number), behavior: 'instant' })
+    },
+    [sel, top],
+  )
+const prop = (page: Page, sel: string, name: string) =>
+  page.locator(sel).evaluate((el, n) => (el as HTMLElement).style.getPropertyValue(n), name)
+
+test('data-scrub="sticky": --p crosses the screen with the .stage, --pin runs through its pinned part', async ({ page }) => {
+  await open(page)
+  const vh = page.viewportSize()!.height
+  // The track is 2.3 screens tall, so it is pinned for 1.3 screens of scrolling.
+  await scrollTop(page, '#track', 0)
+  await expect.poll(async () => Number(await prop(page, '#sticky', '--pin'))).toBe(0)
+  await expect.poll(async () => Number(await prop(page, '#sticky', '--p'))).toBeCloseTo(1 / 3.3, 2)
+  await scrollTop(page, '#track', -0.65 * vh)
+  await expect.poll(async () => Number(await prop(page, '#sticky', '--pin'))).toBeCloseTo(0.5, 2)
+  await scrollTop(page, '#track', -1.3 * vh)
+  await expect.poll(async () => Number(await prop(page, '#sticky', '--pin'))).toBe(1)
+  await scrollTop(page, '#track', vh / 2)
+  await expect.poll(async () => Number(await prop(page, '#sticky', '--pin'))).toBe(0)
+})
+
+test('scroll speed --v is set on visible scrub elements while scrolling, then settles to 0', async ({ page }) => {
+  await open(page)
+  await scrollTop(page, '#track', -0.3 * page.viewportSize()!.height)
+  await expect.poll(async () => Number(await prop(page, '#sticky', '--pin'))).toBeGreaterThan(0)
+  const seen = await page.evaluate(async () => {
+    const el = document.querySelector('#sticky') as HTMLElement
+    const vs: number[] = []
+    for (let i = 0; i < 20; i++) {
+      window.scrollBy({ top: 30, behavior: 'instant' })
+      await new Promise((r) => requestAnimationFrame(r))
+      vs.push(Number(el.style.getPropertyValue('--v')))
+    }
+    return vs
+  })
+  expect(Math.max(...seen)).toBeGreaterThan(5)
+  // It decays after the scrolling stops, even with no more scroll events, and ends at exactly 0.
+  await expect.poll(async () => await prop(page, '#sticky', '--v'), { timeout: 3000 }).toBe('0')
+  // Elements off the screen are left alone (at most the 0 from when they were first measured).
+  expect(['', '0']).toContain(await prop(page, '#scrub', '--v'))
+})
+
+test('removing a sticky scrub stops watching its .stage', async ({ page }) => {
+  await page.addInitScript(`
+    window.__unobserved = [];
+    const un = IntersectionObserver.prototype.unobserve;
+    IntersectionObserver.prototype.unobserve = function (el) { window.__unobserved.push(el.id); return un.call(this, el) };
+  `)
+  await open(page)
+  await page.evaluate(() => document.querySelector('#sticky')!.remove())
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { __unobserved: string[] }).__unobserved))
+    .toContain('track')
+  // Scrolling past the empty track afterwards is harmless.
+  await scrollTop(page, '#track', 0)
+  await page.waitForTimeout(100)
 })

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
-import { canFlip, clampDelay, clampThreshold, nextIn, progressOf } from '@/lib/triggers'
+import { canFlip, clampDelay, clampThreshold, dropFromGroups, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
 
 type Reveal = { applied: boolean; want: boolean; at: number; ms: number; timer?: number; delayTimer?: number }
 
@@ -28,17 +28,30 @@ export function Triggers() {
     const observers = new Map<string, IntersectionObserver>()
     let listening = false
     let frame = 0
+    let v = 0
+    let lastY = scrollY
 
+    // --p: across the screen. --pin (sticky only): through the .stage's pinned part. --v: smoothed scroll speed.
     const setProgress = (target: Element) => {
-      const p = progressOf(target.getBoundingClientRect(), innerHeight)
-      for (const el of scrubs.get(target) ?? []) el.style.setProperty('--p', String(p))
+      const r = target.getBoundingClientRect()
+      const p = String(progressOf(r, innerHeight))
+      const pin = String(pinnedProgressOf(r, innerHeight))
+      for (const el of scrubs.get(target) ?? []) {
+        el.style.setProperty('--p', p)
+        if (el.dataset.scrub === 'sticky') el.style.setProperty('--pin', pin)
+        el.style.setProperty('--v', visible.has(target) ? String(v) : '0')
+      }
+    }
+    // One frame per scroll event; keeps going by itself until the speed has settled to 0.
+    const tick = () => {
+      frame = 0
+      v = nextVelocity(v, scrollY - lastY)
+      lastY = scrollY
+      visible.forEach(setProgress)
+      if (v) frame = requestAnimationFrame(tick)
     }
     const onScroll = () => {
-      if (frame) return
-      frame = requestAnimationFrame(() => {
-        frame = 0
-        visible.forEach(setProgress)
-      })
+      if (!frame) frame = requestAnimationFrame(tick)
     }
 
     // Changes data-in to what the screen wants now, then locks further changes until it has finished playing.
@@ -121,7 +134,12 @@ export function Triggers() {
         clearTimeout(s.timer)
         clearTimeout(s.delayTimer)
       }
-      for (const map of [reveals, scrubs] as Map<Element, unknown>[]) map.delete(el)
+      reveals.delete(el)
+      // A sticky scrub's group is keyed by its .stage: once the group is empty, stop watching the stage too.
+      for (const target of dropFromGroups(scrubs, el as HTMLElement)) {
+        if (!reveals.has(target)) observers.forEach((o) => o.unobserve(target))
+        visible.delete(target)
+      }
       seen.delete(el)
       visible.delete(el)
     }

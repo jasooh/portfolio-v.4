@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { getJobs, getMore, getProjects, getSite } from '@/lib/content'
+import { Band } from '@/sections/Band'
 import { Contact, hasContact } from '@/sections/Contact'
 import { Menu, type MenuLink } from '@/sections/Menu'
 import { More } from '@/sections/More'
@@ -58,9 +59,14 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
           {/* The name (#top) fills the screen edge to edge and sets its own spacing. */}
           <main className="[&>section:not(#top)]:px-pad [&>section:not(#top)]:py-16">
             <Name site={site} />
+            {/* Each band shows only when the section after it does. The section keeps the id the menu links to. */}
+            {jobs.length > 0 && <Band text="Work experience" direction="down" />}
             <Work jobs={jobs} />
+            {projects.length > 0 && <Band text="Projects" direction="up" />}
             <Projects projects={projects} />
+            {hasMore && <Band text="More" direction="down" />}
             {hasMore && <More more={more} />}
+            {hasContact(site) && <Band text="Contact" direction="up" />}
             <Contact site={site} />
           </main>
         </Scroll>
