@@ -10,6 +10,7 @@
     "test": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
     "seed": "node --env-file-if-exists=.env.local --import=tsx/esm scripts/seed.ts",
+    "restore": "node --env-file-if-exists=.env.local --import=tsx/esm scripts/restore.ts",
     "check:dataset": "node --env-file-if-exists=.env.local --import=tsx/esm scripts/check-dataset.ts",
     "typecheck": "tsc --noEmit",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint ."

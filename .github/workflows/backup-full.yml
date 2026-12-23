@@ -1,0 +1,56 @@
+name: Backup (full)
+
+# Monthly full backup with pictures, encrypted with age, kept 62 days so about two copies exist.
+# Scheduled runs only start from the main branch. Start by hand from the Actions tab to test.
+on:
+  schedule:
+    - cron: '0 9 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ vars.SANITY_DATASET }}
+      # Read-only (Viewer) token. The Sanity command line reads this name by itself.
+      SANITY_AUTH_TOKEN: ${{ secrets.SANITY_BACKUP_TOKEN }}
+      # The public half of the key pair. Only Justin's private key can open the backup.
+      BACKUP_PUBLIC_KEY: ${{ secrets.BACKUP_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      # The same Sanity version the site uses, from package-lock.json.
+      - run: npm ci
+      - name: Install age
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq age
+      - name: Export and encrypt
+        run: |
+          set -eu
+          set -o pipefail
+          stamp=$(date -u +%Y-%m-%d)
+          work=$(mktemp -d)
+          # The plain export lives only in this folder and is deleted when the step ends, pass or fail.
+          trap 'rm -rf "$work"' EXIT
+          npx sanity datasets export "$SANITY_DATASET" "$work/export.tar.gz" --project "$SANITY_PROJECT_ID"
+          mkdir -p backup
+          age --recipient "$BACKUP_PUBLIC_KEY" --output "backup/full-$stamp.tar.gz.age" "$work/export.tar.gz"
+          size=$(wc -c < "backup/full-$stamp.tar.gz.age")
+          echo "encrypted backup is $size bytes"
+          if [ "$size" -lt 1024 ]; then
+            echo "Backup is under 1 KB, so something went wrong." >&2
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full
+          path: backup/*.age
+          retention-days: 62
+          if-no-files-found: error
