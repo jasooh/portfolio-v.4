@@ -79,7 +79,7 @@ The plan has the full steps and tests.
 
 ### Watch items
 
-- Home page JavaScript: 186.7 KB gzip after Task 4 (target 170 KB; it was 185 KB before Task 4, which added 1.4 KB; the 1.8 KB tattoo loads later, desktop only). Find savings before launch.
+- Home page JavaScript: 186.8 KB gzip after Task 4 and its fixes (target 170 KB; it was 185 KB before Task 4, which added 1.5 KB; the 1.8 KB tattoo loads later, desktop only). Find savings before launch.
 - Work panels on a real iPhone: not checked yet (the stage is pinned with `position: sticky` and `svh` units).
 - Phone menu over the lily: on 375 px the hero's lily reaches the menu; today 2 letter pixels of "Work" sit on a grey glyph at about 2.4:1 (everything over paper is 9.5:1 or better). Fine now; recheck if the lily crop, menu or name changes (`tests/e2e/hero.spec.ts` logs the numbers).
 

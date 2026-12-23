@@ -316,8 +316,12 @@ h2 {
   --k-bg: #121315;
   color: #eceef0;
   border-left: 10px solid transparent;
-  /* Its own layer: otherwise the words leave marks behind over the moving tattoo. */
-  will-change: transform;
+}
+/* Its own layer: otherwise the words leave marks behind over the moving tattoo (desktop with motion only, where the tattoo runs). */
+@media screen and (min-width: 801px) and (prefers-reduced-motion: no-preference) {
+  .js .work-item {
+    will-change: transform;
+  }
 }
 .js .work-item:nth-child(even) {
   --k-bg: #1b1d20;
@@ -400,13 +404,15 @@ h2 {
 .js .work[data-many] .work-item[data-far] .work-tag {
   opacity: 0;
 }
-/* The last panel's words, nudged clear of the screen edge when panels are narrow. */
-.js .work[data-many] .work-item:last-child .work-side {
-  --nudge: -11px;
-}
-.js .work[data-many] .work-item:last-child .work-yr {
-  --nudge: 4px;
-  font-size: 15px;
+/* The last panel's words, nudged clear of the screen edge when panels are narrow (desktop only: phones lay the words out in a row). */
+@media (min-width: 801px) {
+  .js .work[data-many] .work-item:last-child .work-side {
+    --nudge: -11px;
+  }
+  .js .work[data-many] .work-item:last-child .work-yr {
+    --nudge: 4px;
+    font-size: 15px;
+  }
 }
 
 /* The open panel's words: name, role, summary and the "see details" link, stood upright and centred; they fade in once the panel has opened. */
@@ -576,9 +582,11 @@ h2 {
   .js .work-back:first-child[data-on] {
     box-shadow: inset 0 7px var(--color-accent);
   }
+  /* Overflow visible: the clip-path already cuts the panel, and hidden would also cut a closed panel's words at the 7px edge. */
   .js .work-item {
     border-left: 0;
     border-top: 7px solid transparent;
+    overflow: visible;
   }
   .js .work-hit {
     top: -7px;
@@ -614,14 +622,17 @@ h2 {
     transform: none;
     font-size: 16px;
   }
-  /* Above 6 jobs the closed panels are too short for a level row (its ends would leave the slanted strip), so each word stands up around its own middle instead. */
-  .js .work[data-many] .work-tag,
-  .js .work[data-many] .work-item:is(:first-child, :last-child) .work-tag {
-    transform: translateY(calc(var(--h) / 2 - 7px)) translateY(-50%);
-  }
-  /* (:nth-child(n) matches every panel; it only lifts this above the last panel's rule.) */
-  .js .work[data-many] .work-item:nth-child(n) :is(.work-side, .work-yr) {
-    transform: var(--un);
+  /* A level row needs the slant across it (from the name's left edge to the years' right edge) plus about 14px for capitals and figures. --fit is 1 when this panel is that tall, else 0: then the row leans with the panel and each word stands up around its own middle instead, so short panels (many jobs on a short phone) keep their words inside. */
+  @supports (width: calc(sign(1px) * 1px)) {
+    .js .work-tag,
+    .js .work-item:is(:first-child, :last-child) .work-tag {
+      --fit: max(0, sign(var(--h) - 14px - (100cqw - 34px) * 0.0875));
+      transform: translateY(calc(var(--h) / 2 - 7px)) translateY(-50%) skewY(calc(5deg * var(--fit)));
+    }
+    .js .work-item:nth-child(n) :is(.work-side, .work-yr) {
+      /* (:nth-child(n) matches every panel; it only lifts this above the last panel's rule.) */
+      transform: skewY(calc(5deg * (1 - var(--fit))));
+    }
   }
   .js .work-full,
   .js .work-item:first-child .work-full,

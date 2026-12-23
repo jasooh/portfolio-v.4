@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { isFixtureBuild } from '@/lib/fixture'
 
 // Test-only page for tests/e2e/triggers.spec.ts. It is the folder "%5F%5Ftriggers" because a folder
 // starting with an underscore is private to Next and would have no address.
@@ -10,7 +11,7 @@ export const metadata: Metadata = { robots: { index: false, follow: false } }
 const block = 'my-[90vh] h-40 bg-black p-4 text-paper'
 
 export default function TriggersFixture() {
-  if (process.env.CONTENT_SOURCE !== 'fixture') notFound()
+  if (!isFixtureBuild()) notFound()
   return (
     <div id="fx" className="relative bg-paper px-pad pt-40">
       {/* The home page behind it is not part of this test. */}

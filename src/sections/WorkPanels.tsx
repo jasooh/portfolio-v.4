@@ -50,6 +50,8 @@ function enhance(cv: HTMLCanvasElement, slugs: string[]) {
   let tattoo: Tattoo | null = null
   let last = { p: 0, visible: false }
   let alive = true
+  // A panel opened by its button while the smooth scroll travels to it: the panels it passes do not open.
+  let heading = { k: -1, until: 0 }
 
   const set = (el: HTMLElement, v: Record<string, number>) => {
     for (const [name, value] of Object.entries(v)) el.style.setProperty(name, String(value))
@@ -74,7 +76,9 @@ function enhance(cv: HTMLCanvasElement, slugs: string[]) {
     if (calm) return pick(i)
     const r = section.getBoundingClientRect()
     scrollTo({ top: scrollTopForPanel(i, n, r.top + scrollY, r.height, innerHeight), behavior: smooth ? 'smooth' : 'instant' })
-    if (!smooth) pick(i)
+    // Open it now, not when the scroll arrives, so aria-expanded and Tab to its link are right at once.
+    heading = smooth ? { k: i, until: performance.now() + 1500 } : { k: -1, until: 0 }
+    pick(i)
   }
 
   function fromHash() {
@@ -98,7 +102,9 @@ function enhance(cv: HTMLCanvasElement, slugs: string[]) {
   addEventListener('hashchange', fromHash)
   const unsubscribe = subscribeScrub(section, (p, visible) => {
     last = { p, visible }
-    if (visible) pick(openIndexAtScroll(p, n))
+    const k = openIndexAtScroll(p, n)
+    if (heading.k >= 0 && (k === heading.k || performance.now() > heading.until)) heading.k = -1
+    if (visible && heading.k < 0) pick(k)
     tattoo?.update(p, visible)
   })
   section.dataset.enhanced = ''

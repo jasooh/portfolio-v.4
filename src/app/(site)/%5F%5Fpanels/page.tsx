@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { isFixtureBuild } from '@/lib/fixture'
 import type { Job, Picture } from '@/lib/types'
 import { Work } from '@/sections/Work'
 
@@ -45,7 +46,7 @@ export default async function PanelsFixture({
 }: {
   searchParams: Promise<Record<string, string | undefined>>
 }) {
-  if (process.env.CONTENT_SOURCE !== 'fixture') notFound()
+  if (!isFixtureBuild()) notFound()
   const q = await searchParams
   const n = Math.min(20, Math.max(1, Number(q.n) || 5))
   return (

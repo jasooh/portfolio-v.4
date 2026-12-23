@@ -157,6 +157,23 @@ test.describe('home page', () => {
     await expect(link).toBeFocused()
   })
 
+  test('Enter on a closed panel marks it open at once, and a quick Tab reaches its link', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('[data-work]')).toHaveAttribute('data-enhanced', '')
+    await scrollIntoWork(page, '')
+    await panelButton(page, 'globex').focus()
+    await page.keyboard.press('Enter')
+    // Read at once, before the smooth scroll arrives (no waiting assertion).
+    expect(await panelButton(page, 'globex').getAttribute('aria-expanded')).toBe('true')
+    expect(await panelButton(page, 'acme').getAttribute('aria-expanded')).toBe('false')
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#open-work-globex')).toBeFocused()
+    // The scroll on its way does not flip it back.
+    await page.waitForTimeout(900)
+    await expect(job(page, 'globex')).toHaveAttribute('data-on', /.*/)
+    await expect(panelButton(page, 'globex')).toHaveAttribute('aria-expanded', 'true')
+  })
+
   test('clicking a closed panel scrolls the pinned stage to it', async ({ page }) => {
     await page.goto('/')
     await scrollIntoWork(page, '')
@@ -383,7 +400,8 @@ test('without JavaScript every job reads as a plain list with working links', as
 })
 
 test.describe('many and few jobs (test page)', () => {
-  test('the test page is a 404 outside the fixture build and exists here', async ({ page }) => {
+  // (Its 404 outside the fixture build: tests/unit/fixture.test.ts tests the guard.)
+  test('the test page exists in the fixture build', async ({ page }) => {
     expect((await page.goto('/__panels?n=3'))?.status()).toBe(200)
   })
 
@@ -440,6 +458,39 @@ test.describe('many and few jobs (test page)', () => {
     // Job 6 open: jobs 1 to 3 are far now (the first also keeps its room for the slant).
     if (!phone()) expect(list[1].width / list[4].width).toBeLessThan(0.6)
   })
+
+  // Phones: a closed panel's name and years sit on one level row (the mockup) whenever the slanted
+  // strip is tall enough for it; only when it is not does each word stand up on its own.
+  for (const [vh, n, level] of [
+    [812, 7, true],
+    [812, 10, true],
+    [812, 11, false],
+    [667, 7, true],
+    [667, 10, false],
+    [667, 11, false],
+  ] as const) {
+    test(`phone ${vh} px tall, ${n} jobs: closed panels ${level ? 'keep the level row' : 'stand each word up'}, every name at the same x`, async ({ page }) => {
+      test.skip(!phone(), 'phone layout')
+      await page.setViewportSize({ width: 375, height: vh })
+      await openPanels(page, `n=${n}`)
+      const list = await panels(page, '#fx')
+      for (const p of list) expect(p.outside, p.id).toEqual([])
+      const words = await page.locator('#fx [data-job]:not([data-on])').evaluateAll((items) =>
+        items.map((li) => {
+          const [side, yr] = ['.work-side', '.work-yr'].map((s) => li.querySelector(s)!.getBoundingClientRect())
+          return { id: li.id, sideLeft: side.left, sideY: (side.top + side.bottom) / 2, yrY: (yr.top + yr.bottom) / 2, yrRight: yr.right }
+        }),
+      )
+      expect(words).toHaveLength(n - 1)
+      for (const w of words) {
+        // Level: name and years share a middle. Standing up, each follows the slant (about 20 px apart).
+        if (level) expect(Math.abs(w.sideY - w.yrY), w.id).toBeLessThan(2)
+        else expect(w.sideY - w.yrY, w.id).toBeGreaterThan(10)
+        expect(Math.abs(w.sideLeft - words[0].sideLeft), w.id).toBeLessThan(level ? 1.5 : 3)
+        expect(Math.abs(w.yrRight - words[0].yrRight), w.id).toBeLessThan(level ? 1.5 : 3)
+      }
+    })
+  }
 
   test('a 70-character name without spaces wraps or ends in an ellipsis inside its panel', async ({ page }) => {
     await openPanels(page, 'n=5&long=1')

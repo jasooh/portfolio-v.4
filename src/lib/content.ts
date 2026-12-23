@@ -3,6 +3,7 @@ import { cache } from 'react'
 import type { PortableTextBlock } from 'sanity'
 import { client, getDraftClient } from '@/sanity/client'
 import { currentlyLine, monthOf, newestFirst } from './dates'
+import { isFixtureBuild as useFixture } from './fixture'
 import { tagsFor } from './tags'
 import type { Job, More, Picture, Project, SiteInfo } from './types'
 
@@ -40,7 +41,6 @@ async function read<T>(
   return client.fetch<T>(query, params, { perspective: 'published', next: { tags } })
 }
 
-const useFixture = () => process.env.CONTENT_SOURCE === 'fixture'
 const loadFixture = () => import('../../tests/fixtures/content')
 
 // ---- Turning raw documents into plain data -----------------------------------------------
