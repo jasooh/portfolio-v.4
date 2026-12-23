@@ -47,10 +47,15 @@ export function Name({
         {phrases.length > 0 && (
           <p className="mt-[3.4svh] text-[clamp(25px,3vw,48px)] leading-[1.15] font-semibold tracking-[-.03em] max-[800px]:text-[27px] js:h-[1.15em] js:whitespace-nowrap [&_i]:not-italic [&_i]:opacity-45">
             <span className="sr-only">{phrases[0]}</span>
-            {/* Without JavaScript every phrase shows; with it, they take turns. */}
             <span data-say aria-hidden="true">
-              {phrases.join(' / ')}
+              {phrases[0]}
             </span>
+            {/* Without JavaScript every phrase shows; with it, they take turns in [data-say]. */}
+            {phrases.length > 1 && (
+              <span aria-hidden="true" className="js:hidden">
+                {` / ${phrases.slice(1).join(' / ')}`}
+              </span>
+            )}
             <span className="caret motion-reduce:animate-none" aria-hidden="true" />
           </p>
         )}

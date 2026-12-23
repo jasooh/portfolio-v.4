@@ -89,3 +89,16 @@ h2 {
     translate: -0.6vw 3vw;
   }
 }
+
+/* Before the entrance the name stays hidden until NameEnhancer scrambles it (it removes .intro from <html>). A hold that ends by itself after 1.5s, so a failed script never leaves a blank hero. */
+.intro #top h1 > span {
+  animation: hero-hold 0s 1.5s both;
+}
+@keyframes hero-hold {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}

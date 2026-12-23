@@ -11,6 +11,8 @@ import { Work } from '@/sections/Work'
 import { fontVariables } from '../fonts'
 import './globals.css'
 
+const HEAD_SCRIPT = `var d=document.documentElement;d.classList.add('js');try{if(!sessionStorage.getItem('hero-seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('intro')}catch(e){}`
+
 // The "currently" line and future jobs change with the calendar, so rebuild every six hours.
 export const revalidate = 21600
 
@@ -41,9 +43,12 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   ]
 
   return (
-    <html lang="en" className={fontVariables}>
+    // The head script adds classes to <html> before React hydrates; this skips only that element's check.
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        {/* .js: scripts run. .intro: the name's entrance will play, so the name starts hidden
+            (see .intro in shapes.css) and never flashes the real letters before scrambling. */}
+        <script dangerouslySetInnerHTML={{ __html: HEAD_SCRIPT }} />
       </head>
       <body>
         <Scroll details={children}>

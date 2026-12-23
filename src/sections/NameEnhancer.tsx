@@ -75,13 +75,18 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
   })
   let says = [...hero.querySelectorAll<HTMLElement>('[data-say]')]
   const said = says[0]?.textContent ?? ''
+  // The server already shows the first phrase; decoding starts from it.
+  for (const q of says) q.dataset.t = q.textContent ?? ''
   const show = (text: string) => {
     for (const q of says) {
       q.textContent = text
       q.dataset.t = text
     }
   }
-  if (phrases.length) show(phrases[0])
+  // Shows the name again once the script has taken over (see the head script in the layout).
+  const reveal = () => document.documentElement.classList.remove('intro')
+  // Open details make the page inert; with `tab`, a hidden tab counts too.
+  const paused = (tab = false) => (tab && document.hidden) || !!hero.closest('[inert]')
 
   let HW = 0,
     HH = 0,
@@ -194,6 +199,8 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
     const b = hero.getBoundingClientRect(),
       r = document.createRange()
     for (const n of names) {
+      // Measure with the real letters, then put the scramble straight back (no flash of the name).
+      const shown = n.el.textContent
       n.el.textContent = n.word.join('')
       let at = 0
       n.mid = n.word.map((ch) => {
@@ -202,6 +209,7 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
         const k = r.getBoundingClientRect()
         return [(k.left + k.right) / 2 - b.left, (k.top + k.bottom) / 2 - b.top]
       })
+      if (live) n.el.textContent = shown
     }
   }
 
@@ -223,6 +231,7 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
   function settle() {
     live = false
     delete hero.dataset.hero
+    reveal()
     // The strip is done for this visit: drop its copy of the words.
     copy?.remove()
     says = says.filter((q) => intro.contains(q))
@@ -237,12 +246,13 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
     } catch {
       // See above: without storage the entrance plays on every visit.
     }
-    if (calm || seen || scrollY > innerHeight * 0.5) {
+    // Behind open details (the page is inert) nobody would see it, so it settles at once.
+    if (calm || seen || scrollY > innerHeight * 0.5 || paused()) {
       settle()
       if (calm) frame(performance.now())
     } else {
-      measure()
       live = true
+      measure()
       sx = -HW * 0.5
       swap = 0
       born = performance.now()
@@ -270,57 +280,93 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
   }
 
   // Until the strip comes, the name is scrambled (never with reduced motion or on a second visit).
+  // The head script hid it (class "intro" on <html>) so the real name never flashes first.
   if (!calm && !seen) for (const n of names) n.el.textContent = n.mess.join('')
-  sizeHero()
+  reveal()
 
-  // The loop runs only while the hero is on screen and the tab is showing; reduced motion draws once.
+  // The loop runs only while the hero is on screen, the tab is showing and no details cover it.
   let stop: (() => void) | null = null,
-    onScreen = false
+    onScreen = false,
+    resizing = 0,
+    unwatch = () => {},
+    unwatchInert = () => {}
   const run = () => {
-    const want = alive && !calm && onScreen && !document.hidden
+    const want = alive && !calm && onScreen && !paused(true)
     if (want && !stop) stop = rafLoop(frame)
     if (!want && stop) {
       stop()
       stop = null
     }
   }
-  const unwatch = onVisible(hero, (v) => {
-    onScreen = v
-    if (!v && live) settle()
-    run()
-  })
-  document.addEventListener('visibilitychange', run)
+  // Re-measure only once the window has stopped changing size.
   const onResize = () => {
-    sizeHero()
-    if (live) measure()
-    if (calm && ready) frame(performance.now())
+    clearTimeout(resizing)
+    resizing = window.setTimeout(() => {
+      sizeHero()
+      if (live) measure()
+      if (calm && ready) frame(performance.now())
+    }, 150)
   }
-  addEventListener('resize', onResize)
 
-  const flower = fetch('/art/lily.svg')
-    .then((r) => r.text())
-    .then(
-      (svg) =>
-        new Promise<void>((ok) => {
-          // The file has only a viewBox; give it a size so the browser can draw it onto a canvas.
-          const url = URL.createObjectURL(
-            new Blob([svg.replace('<svg ', '<svg width="960" height="960" ')], {
-              type: 'image/svg+xml',
-            }),
-          )
-          const img = new Image()
-          img.onload = () => {
-            URL.revokeObjectURL(url)
-            lily = img
-            sizeHero()
-            ok()
-          }
-          img.onerror = () => ok()
-          img.src = url
-        }),
-    )
-    .catch(() => {})
-  Promise.all([flower, document.fonts.ready]).then(() => alive && enter())
+  try {
+    sizeHero()
+    unwatch = onVisible(hero, (v) => {
+      onScreen = v
+      if (!v && live) settle()
+      run()
+    })
+    // Details make the page behind them inert; the observer above cannot see an overlay.
+    const inertWatch = new MutationObserver(run)
+    inertWatch.observe(hero.closest('#scroll') ?? document.body, {
+      attributes: true,
+      attributeFilter: ['inert'],
+    })
+    unwatchInert = () => inertWatch.disconnect()
+    document.addEventListener('visibilitychange', run)
+    addEventListener('resize', onResize)
+
+    const flower = fetch('/art/lily.svg')
+      .then((r) => r.text())
+      .then(
+        (svg) =>
+          new Promise<void>((ok) => {
+            // The file has only a viewBox; give it a size so the browser can draw it onto a canvas.
+            const url = URL.createObjectURL(
+              new Blob([svg.replace('<svg ', '<svg width="960" height="960" ')], {
+                type: 'image/svg+xml',
+              }),
+            )
+            const img = new Image()
+            img.onload = () => {
+              URL.revokeObjectURL(url)
+              lily = img
+              sizeHero()
+              ok()
+            }
+            img.onerror = () => ok()
+            img.src = url
+          }),
+      )
+      .catch(() => {})
+    Promise.all([flower, document.fonts.ready]).then(() => alive && enter())
+
+    if (!calm && phrases.length > 1)
+      (async () => {
+        await started
+        await wait(1500)
+        for (let i = 1; alive; i = (i + 1) % phrases.length) {
+          while (alive && (scrollY > innerHeight || paused(true))) await wait(400)
+          if (alive) await decode(phrases[i])
+          await wait(2600)
+        }
+      })()
+  } catch (err) {
+    // Whatever broke, the visitor still gets the real words.
+    alive = false
+    settle()
+    show(said)
+    console.error(err)
+  }
 
   // Swap one phrase for the next: each character flickers through noise, then settles, left to right.
   function decode(to: string) {
@@ -358,21 +404,13 @@ function start(cv: HTMLCanvasElement, strip: HTMLElement, phrases: string[]): ()
       requestAnimationFrame(tick)
     })
   }
-  if (!calm && phrases.length > 1)
-    (async () => {
-      await started
-      await wait(1500)
-      for (let i = 1; alive; i = (i + 1) % phrases.length) {
-        while (alive && (scrollY > innerHeight || document.hidden)) await wait(400)
-        if (alive) await decode(phrases[i])
-        await wait(2600)
-      }
-    })()
 
   return () => {
     alive = false
     run()
     unwatch()
+    unwatchInert()
+    clearTimeout(resizing)
     document.removeEventListener('visibilitychange', run)
     removeEventListener('resize', onResize)
     settle()
