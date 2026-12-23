@@ -362,21 +362,12 @@ test.describe('on a computer with a mouse', () => {
   })
 
   test('moving the lens over the page shifts nothing', async ({ page }) => {
-    // Shifts inside a band are left out: the red row's letters widen with scroll speed and reflow
-    // after a jump, with or without the lens (found while writing this test; reported for Task 3).
     await page.addInitScript(() => {
       const w = window as unknown as { cls: number }
       w.cls = 0
-      type Shift = { value: number; hadRecentInput: boolean; sources: { node?: Node | null }[] }
-      const inBand = (n?: Node | null) =>
-        !!(n && (n.nodeType === 3 ? n.parentElement : (n as Element))?.closest('[data-band]'))
       new PerformanceObserver((list) => {
-        for (const e of list.getEntries() as unknown as Shift[])
-          if (
-            !e.hadRecentInput &&
-            !(e.sources.length > 0 && e.sources.every((s) => inBand(s.node)))
-          )
-            w.cls += e.value
+        for (const e of list.getEntries() as unknown as { value: number; hadRecentInput: boolean }[])
+          if (!e.hadRecentInput) w.cls += e.value
       }).observe({ type: 'layout-shift', buffered: true })
     })
     await page.goto('/')

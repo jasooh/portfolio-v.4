@@ -7,6 +7,8 @@ type Props = {
 
 const ROWS = [0, 1, 2, 3, 4]
 const REPEATS = Array.from({ length: 12 }, (_, i) => i)
+/** Between the red row's repeats: an en space, half an em at every width, like the outline rows' 0.5em padding. */
+const GAP = '\u2002'
 
 /**
  * The band between two sections: five slanted rows of the section's name, the middle one red,
@@ -14,6 +16,7 @@ const REPEATS = Array.from({ length: 12 }, (_, i) => i)
  * the section after it is named by its own heading. Its moving form lives under `moving:` and in
  * shapes.css (.bands, .band, .band-wipe), driven by Triggers through data-scrub="sticky" on the tall
  * .stage. Without scripts, with reduced motion or in print it is one plain red line.
+ * The track is 230svh tall when moving; shapes.css (.js .band, --q) assumes 2.3 screens, so change both together.
  */
 export function Band({ text, direction }: Props) {
   return (
@@ -31,15 +34,22 @@ export function Band({ text, direction }: Props) {
           className={`band-wipe absolute inset-0 hidden moving:block ${direction === 'down' ? 'bg-black' : 'grid-bg'}`}
         />
         <div className="bands grid gap-2.5 max-[800px]:gap-[7px]">
-          {ROWS.map((k) => (
-            <div key={k} className={k === 2 ? 'band band-main' : 'band hidden moving:block'}>
-              {REPEATS.map((i) => (
-                <span key={i} className={i ? 'hidden moving:inline' : undefined}>
-                  {text}
-                </span>
-              ))}
-            </div>
-          ))}
+          {ROWS.map((k) =>
+            k === 2 ? (
+              // The red row widens with scroll speed (shapes.css), so when moving its repeats are one
+              // text run: only the run's end moves, no box inside it starts somewhere new (no layout shift).
+              <div key={k} className="band band-main">
+                <span className="moving:hidden">{text}</span>
+                <span className="hidden moving:inline">{REPEATS.map(() => text).join(GAP)}</span>
+              </div>
+            ) : (
+              <div key={k} className="band hidden moving:block">
+                {REPEATS.map((i) => (
+                  <span key={i}>{text}</span>
+                ))}
+              </div>
+            ),
+          )}
         </div>
       </div>
     </div>

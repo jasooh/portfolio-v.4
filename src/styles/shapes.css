@@ -178,7 +178,7 @@ h2 {
   -webkit-text-stroke: 0;
 }
 
-/* The moving form. Triggers sets on the sticky stage: --pin (0 to 1 through the pinned part, the mockup's p), --p (0 to 1 across the screen) and --v (smoothed scroll speed, px per frame). The mockup's frame loop, in calc(). */
+/* The moving form. Triggers sets on the sticky stage: --pin (0 to 1 through the pinned part, the mockup's p), --p (0 to 1 across the screen) and --v (smoothed scroll speed, px per 60 Hz frame). The mockup's frame loop, in calc(). */
 @media screen and (prefers-reduced-motion: no-preference) {
   /* The rows' frame: 170vw wide, centred on the stage (which clips it) and turned to the slant. */
   .js .bands {
@@ -195,7 +195,7 @@ h2 {
     clip-path: polygon(calc(var(--f) * 1%) 0, 100% 0, 100% 100%, calc(var(--f) * 1% - 34%) 100%);
   }
   /* Each row slides in from its side (eased 1-(1-x)^3), drifts with the screen, slides out at the end, and leans with the scroll speed.
-     --dir: which side (rows alternate). --late: how far behind the others it starts. --x: entrance 0 to 1. --o: exit 0 to 1. --q: across the stage, as the mockup measures it (2.3 screens tall, so --p * 3.3 / 2.3). */
+     --dir: which side (rows alternate). --late: how far behind the others it starts. --x: entrance 0 to 1. --o: exit 0 to 1. --q: across the stage, as the mockup measures it (2.3 screens tall, so --p * 3.3 / 2.3; the 2.3 is the track's moving:h-[230svh] in Band.tsx, change both together). */
   .js .band {
     --dir: 1;
     --late: 0.07;

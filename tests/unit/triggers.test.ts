@@ -88,6 +88,20 @@ describe('nextVelocity', () => {
     expect(nextVelocity(-0.05, 0)).toBe(0)
     expect(nextVelocity(1, 0)).toBeCloseTo(0.86)
   })
+  it('measures in 60 Hz frames whatever the screen rate: two half frames equal one whole frame', () => {
+    expect(nextVelocity(0, 100, 16.7)).toBeCloseTo(14)
+    const half = nextVelocity(nextVelocity(0, 50, 8.35), 50, 8.35)
+    expect(half).toBeCloseTo(nextVelocity(0, 100, 16.7), 1)
+    // Settling takes the same time too: 120 frames at 120 Hz decay like 60 frames at 60 Hz.
+    let a = 30
+    let b = 30
+    for (let i = 0; i < 60; i++) a = nextVelocity(a, 0, 16.7)
+    for (let i = 0; i < 120; i++) b = nextVelocity(b, 0, 8.35)
+    expect(b).toBeCloseTo(a, 2)
+  })
+  it('treats a long gap (a dropped or stalled frame) as at most 50 ms', () => {
+    expect(nextVelocity(0, 300, 1000)).toBeCloseTo(nextVelocity(0, 300, 50))
+  })
 })
 
 describe('dropFromGroups', () => {

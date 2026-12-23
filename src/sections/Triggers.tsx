@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
-import { canFlip, clampDelay, clampThreshold, dropFromGroups, emitScrub, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
+import { canFlip, clampDelay, clampThreshold, dropFromGroups, emitScrub, FRAME_MS, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
 
 type Reveal = { applied: boolean; want: boolean; at: number; ms: number; timer?: number; delayTimer?: number }
 
@@ -30,6 +30,7 @@ export function Triggers() {
     let frame = 0
     let v = 0
     let lastY = scrollY
+    let lastT = 0
 
     // --p: across the screen. --pin (sticky only): through the .stage's pinned part. --v: smoothed scroll speed.
     const setProgress = (target: Element) => {
@@ -48,11 +49,13 @@ export function Triggers() {
       // The same number for code that subscribed with subscribeScrub (see triggers.ts).
       emitScrub(target, Number(sticky ? pin : p), visible.has(target))
     }
-    // One frame per scroll event; keeps going by itself until the speed has settled to 0.
-    const tick = () => {
+    // One frame per scroll event; keeps going by itself until the speed has settled to 0. The time since
+    // the last frame keeps --v the same on 60 and 120 Hz screens; the first frame after a rest counts as one.
+    const tick = (now: number) => {
       frame = 0
-      v = nextVelocity(v, scrollY - lastY)
+      v = nextVelocity(v, scrollY - lastY, lastT ? now - lastT : FRAME_MS)
       lastY = scrollY
+      lastT = v ? now : 0
       visible.forEach(setProgress)
       if (v) frame = requestAnimationFrame(tick)
     }

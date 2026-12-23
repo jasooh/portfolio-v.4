@@ -33,9 +33,17 @@ export function pinnedProgressOf(rect: { top: number; height: number }, viewport
   return Math.min(1, Math.max(0, -rect.top / run))
 }
 
-/** Smoothed scroll speed in px per frame: moves 14% towards the latest step `dy` (as in the mockup), and snaps to 0 when tiny. */
-export function nextVelocity(v: number, dy: number): number {
-  const next = v + (dy - v) * 0.14
+/** One frame at 60 Hz, in ms: the mockup's speed is per frame at this rate. */
+export const FRAME_MS = 16.7
+
+/**
+ * Smoothed scroll speed in px per 60 Hz frame: moves 14% per 60 Hz frame towards the latest step `dy`
+ * (as in the mockup), and snaps to 0 when tiny. `dt` (ms since the last frame, at most 50) makes it the
+ * same on every screen rate: at 120 Hz each step counts double and the 14% is spread over two frames.
+ */
+export function nextVelocity(v: number, dy: number, dt = FRAME_MS): number {
+  const f = Math.min(Math.max(dt, 1), 50) / FRAME_MS
+  const next = v + (dy / f - v) * (1 - 0.86 ** f)
   return Math.abs(next) < 0.05 ? 0 : next
 }
 

@@ -49,6 +49,8 @@ const shape = (page: Page, n = 0) =>
         stageHeight: stage.getBoundingClientRect().height,
         rows: shown.length,
         spans: spans.length,
+        // The red row's repeats: one text run, split by en spaces, when moving.
+        repeats: spans.reduce((n, sp) => n + sp.textContent!.split('\u2002').length, 0),
         transforms: shown.map((r) => getComputedStyle(r).transform),
         bandsTransform: getComputedStyle(track.querySelector('.bands')!).transform,
         wipes: [...track.querySelectorAll('.band-wipe')].filter(
@@ -122,7 +124,8 @@ test('with motion: a tall pinned stage, five rows and a wipe that crosses as you
   expect(s.stagePosition).toBe('sticky')
   expect(s.stageHeight).toBeCloseTo(vh, -1)
   expect(s.rows).toBe(5)
-  expect(s.spans).toBe(12)
+  expect(s.spans).toBe(1)
+  expect(s.repeats).toBe(12)
   expect(s.wipes).toBe(1)
   expect(s.bandsTransform).not.toBe('none')
 
@@ -204,6 +207,7 @@ for (const mode of ['reduced motion', 'print'] as const) {
       expect(s.trackHeight).toBeCloseTo(s.stageHeight, 0)
       expect(s.rows).toBe(1)
       expect(s.spans).toBe(1)
+      expect(s.repeats).toBe(1)
       expect(s.wipes).toBe(0)
       expect(s.transforms).toEqual(['none'])
       expect(s.bandsTransform).toBe('none')
@@ -261,6 +265,104 @@ test('menu anchors land on the section, past the tall band', async ({ page }) =>
       )
     expect(stageBottom).toBeLessThanOrEqual(top + 1)
   }
+})
+
+test.describe('layout shift while scrolling through a band', () => {
+  // Every layout shift is counted, bands included; only shifts right after a click or key are left out.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      type Shift = { value: number; hadRecentInput: boolean; sources: { node?: Node | null }[] }
+      const w = window as unknown as { cls: number; shifts: string[] }
+      w.cls = 0
+      w.shifts = []
+      new PerformanceObserver((list) => {
+        for (const e of list.getEntries() as unknown as Shift[]) {
+          if (e.hadRecentInput) continue
+          w.cls += e.value
+          for (const s of e.sources) {
+            const n = s.node
+            const el = n && (n.nodeType === 3 ? n.parentElement : (n as Element))
+            w.shifts.push(el ? `${el.tagName.toLowerCase()}.${el.className}` : String(n))
+          }
+        }
+      }).observe({ type: 'layout-shift', buffered: true })
+    })
+  })
+
+  const total = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { cls: number; shifts: string[] }
+      return { cls: w.cls, sources: [...new Set(w.shifts)].slice(0, 6) }
+    })
+  const reset = (page: Page) =>
+    page.evaluate(() => {
+      const w = window as unknown as { cls: number; shifts: string[] }
+      w.cls = 0
+      w.shifts = []
+    })
+
+  test('a wheel scroll at normal speed, and the slowing down after it, shifts nothing', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    await page.goto('/')
+    const vh = page.viewportSize()!.height
+    await page.mouse.move(page.viewportSize()!.width / 2, vh / 2)
+    const count = await page.locator(BANDS).count()
+    for (let n = 0; n < count; n++) {
+      const sel = `${BANDS} >> nth=${n}`
+      // Start with the band's top just on screen and everything at rest.
+      await page
+        .locator(BANDS)
+        .nth(n)
+        .evaluate((el, t) => {
+          window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - t, behavior: 'instant' })
+        }, 0.8 * vh)
+      await page.waitForTimeout(1200)
+      await reset(page)
+      // Two bursts of small wheel steps (about 30 px a frame for about a second), each followed by
+      // the speed decaying while the band is still pinned on screen.
+      for (let burst = 0; burst < 2; burst++) {
+        const steps = Math.round((1 * vh) / 30)
+        for (let i = 0; i < steps; i++) {
+          await page.mouse.wheel(0, 30)
+          await page.waitForTimeout(16)
+        }
+        await page.waitForTimeout(600)
+      }
+      const top = await page
+        .locator(BANDS)
+        .nth(n)
+        .evaluate((el) => el.getBoundingClientRect().top)
+      expect(top, `${sel} is still pinned on screen`).toBeLessThan(0)
+      expect(top).toBeGreaterThan(-1.3 * vh)
+      const t = await total(page)
+      expect(t.cls, `band ${n}: ${JSON.stringify(t.sources)}`).toBeLessThan(0.1)
+    }
+  })
+
+  test('a fast jump onto each band, then waiting there, shifts nothing', async ({ page }) => {
+    await page.goto('/')
+    const vh = page.viewportSize()!.height
+    const count = await page.locator(BANDS).count()
+    await page.waitForTimeout(600)
+    await reset(page)
+    for (let n = 0; n < count; n++) {
+      // Half a screen at a time onto the middle of the pinned part, as the whole-page test scrolls.
+      const target = await page
+        .locator(BANDS)
+        .nth(n)
+        .evaluate((el, h) => el.getBoundingClientRect().top + scrollY + 0.65 * h, vh)
+      for (let y = await page.evaluate(() => scrollY); y < target; y += vh / 2) {
+        await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y)
+        await page.waitForTimeout(40)
+      }
+      await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), target)
+      await page.waitForTimeout(600)
+    }
+    const t = await total(page)
+    expect(t.cls, JSON.stringify(t.sources)).toBeLessThan(0.1)
+  })
 })
 
 test('scrolling the whole home page shifts nothing and never scrolls sideways', async ({
