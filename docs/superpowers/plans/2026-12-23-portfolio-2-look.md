@@ -6,7 +6,7 @@
 
 **Architecture:** The data, links, details routing and keyboard behaviour from plan 1 stay as they are. This plan only changes markup and adds CSS and small client components. Every section keeps its server component (it renders real, readable HTML and real links) and gets a small client "enhancer" for the parts that need JavaScript (hero drawing, panel selection, scroll effects, cursor). Without JavaScript or with reduced motion the page is the plain readable version, styled with the same type and colours.
 
-**Tech Stack:** Next.js 16.5.3 App Router, React 19, plain CSS files (no Tailwind, no animation library), `next/font` for League Gothic, Host Grotesk and Syncopate, `<canvas>` for the character drawings, CSS `clip-path`, `mix-blend-mode` and `backdrop-filter`, `IntersectionObserver` and `requestAnimationFrame` for scroll effects. Tests: Vitest for pure logic, Playwright for behaviour at 1440×820 and 375×812.
+**Tech Stack:** Next.js 16.5.3 App Router, React 19, Tailwind CSS v4 (`tailwindcss` and `@tailwindcss/postcss`, exact pins) with the mockup's values as `@theme` tokens, plus one small plain-CSS file for what utilities cannot say (no animation library), `next/font` for League Gothic, Host Grotesk and Syncopate, `<canvas>` for the character drawings, CSS `clip-path`, `mix-blend-mode` and `backdrop-filter`, `IntersectionObserver` and `requestAnimationFrame` for scroll effects. Tests: Vitest for pure logic, Playwright for behaviour at 1440×820 and 375×812.
 
 **Spec:** `docs/2026-12-22-portfolio-architecture.md` (sections 4 Scroll, 10 Quality targets, 11 Testing). Where words and mockup disagree about looks, `reference/mockup/index.html` wins (CLAUDE.md). Plan 1 is `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md`.
 
@@ -33,7 +33,7 @@ The mockup carries test switches for alternatives. The ones Justin kept are the 
 ## Global Constraints
 
 - Exact pins with no `^` for any package added. Prefer adding none: fonts come from `next/font/google`, drawings from `<canvas>`.
-- No Tailwind. No animation library. CSS transitions and `requestAnimationFrame` only.
+- **Styling is Tailwind CSS v4 (Justin's decision, 23 Dec 2026).** Colours, fonts, spacing and the two angles live as `@theme` values in `src/app/(site)/globals.css` (`--color-paper`, `--color-rule`, `--color-accent`, `--font-tall`, `--font-wide`, `--font-body`, `--spacing-pad`, `--ease-out-expo`). Components use utility classes. Anything utilities cannot say (the slanted `clip-path` shapes, `mix-blend-mode`/`backdrop-filter` stacks, canvases, keyframes, sticky stage maths) goes in named classes in `src/styles/shapes.css`, not in long `[arbitrary-value]` chains. Never use `@apply` to rebuild old class names; never use `!important` except where the mockup does for the same reason. The Tailwind `dark:` variant is not used. Variants for `.js`, `motion-reduce:` and phones (`max-[800px]:`) are used instead of separate stylesheets. No animation library; CSS transitions and `requestAnimationFrame` only.
 - Headings on the site are ALL CAPS and other text is lowercase with periods, both done in CSS (`text-transform`); stored text keeps normal capitals. Emails, links' visible URLs and code blocks are not lowercased.
 - `src/sections` never imports `sanity`, `next-sanity` or `@sanity/*`. Data arrives as props.
 - Public reads never include drafts. Tests never touch the real datasets (e2e keeps `CONTENT_SOURCE=fixture`).
@@ -62,8 +62,8 @@ These are inputs the spec implies but no layout test would naturally exercise. E
 
 | File | Responsibility |
 |---|---|
-| `src/styles/base.css` | tokens, resets, type classes, focus, selection, grid background, caps and lowercase rules, `.js` and reduced-motion switches |
-| `src/styles/{menu,name,bands,work,projects,more,contact,details,cursor}.css` | one file per section, imported by that section's component |
+| `src/app/(site)/globals.css` | `@import "tailwindcss"`, the `@theme` values, base layer (resets, focus ring, selection, grid background, caps and lowercase rules) |
+| `src/styles/shapes.css` | the few named classes utilities cannot say: slanted clip-paths, blend and backdrop stacks, keyframes (`.tall`, `.wide`, `.slant`, `.grid-bg`, band and wipe shapes, lens blob) |
 | `src/app/fonts.ts` | the three `next/font/google` fonts and their CSS variables |
 | `public/art/{lily,tattoo-line,tattoo-lilies,sword}.svg` | copied from `reference/mockup/assets/` |
 | `src/lib/motion.ts` | `prefersReducedMotion()`, `isPhone()`, `onVisible(el, cb)` (IntersectionObserver wrapper), `rafLoop(cb)` that stops when off screen |
@@ -87,7 +87,7 @@ These are inputs the spec implies but no layout test would naturally exercise. E
 ### Task 1: Type, colour, menu and the base page
 
 **Files:**
-- Create: `src/app/fonts.ts`, `src/styles/base.css`, `src/styles/menu.css`, `public/art/*.svg` (copy the four files from `reference/mockup/assets/`)
+- Create: `src/app/fonts.ts`, `public/art/*.svg` (copy the four files from `reference/mockup/assets/`)
 - Modify: `src/app/(site)/layout.tsx` (fonts on `<html>`, `js` class script, import base.css), `src/app/(site)/globals.css` (remove what base.css replaces; keep only what plan 1 still needs), `src/sections/Menu.tsx`, `src/app/(site)/not-found.tsx`, `src/app/global-not-found.tsx`
 - Test: `tests/e2e/look.spec.ts`
 
@@ -105,37 +105,57 @@ These are inputs the spec implies but no layout test would naturally exercise. E
 - [ ] **Step 8: Run** unit, typecheck, lint, e2e at both viewports; expect all pass. Compare a screenshot of the top of the page at both sizes to the mockup; save both to `.superpowers/sdd/<plan>/task-1-*.png` for Justin.
 - [ ] **Step 9: Commit** `feat: type, colour, menu and base page`.
 
+### Task 1b: Move the base to Tailwind
+
+Task 1 was built in plain CSS before Justin chose Tailwind. This task converts it so every later task starts on Tailwind. It changes how the styling is written, not how anything looks.
+
+**Files:**
+- Create: `postcss.config.mjs`, `src/styles/shapes.css`
+- Modify: `package.json` and lockfile (add `tailwindcss` and `@tailwindcss/postcss`, **exact pins, no `^`**, versions that support Next 16.5.3 and Node 24), `src/app/(site)/globals.css`, `src/app/fonts.ts` (variable names that feed `@theme`), `src/app/(site)/layout.tsx`, `src/sections/Menu.tsx`, `src/app/(site)/not-found.tsx`, `src/app/global-not-found.tsx`, delete `src/styles/base.css` and `src/styles/menu.css`
+- Test: `tests/e2e/look.spec.ts` (must pass unchanged)
+
+**Interfaces:**
+- Consumes: Task 1's visual result and the six `look.spec.ts` tests, which are the safety net: they must pass **without edits** (selectors may not change).
+- Produces: `@theme` tokens listed in Global Constraints; custom classes `.tall` and `.wide` kept as named classes in `shapes.css` (League Gothic uppercase line-height .88; Syncopate 700 uppercase letter-spacing -.045em) because the mockup uses them on many elements; utilities for everything else in Menu and 404.
+
+- [ ] **Step 1: Install** the two packages with exact versions and add `postcss.config.mjs` with the Tailwind plugin. Record the versions in the report. Update `.env.example` only if a variable was added (none expected).
+- [ ] **Step 2: Run the Task 1 browser tests first** to confirm they still pass before any conversion (baseline), then convert.
+- [ ] **Step 3: Convert** `globals.css` to `@import "tailwindcss"` plus `@theme` plus a small `@layer base` for resets, the focus ring (3px accent outline, 3px offset), selection, the lowercase body rule and the grid background; keep plan 1's `.details`, `.not-found`, `inert` and overlay rules working (convert them too, behaviour unchanged).
+- [ ] **Step 4: Convert** `Menu` and both 404 pages to utility classes. Plain CSS left in `shapes.css` must be justified by a one-line comment saying why utilities cannot say it.
+- [ ] **Step 5: Run** unit, typecheck, lint, `npm run build`, and e2e at both viewports. Compare a before and after screenshot at both sizes; they must look the same (record any pixel difference you cannot explain). Record the home page JS size before and after.
+- [ ] **Step 6: Commit** `refactor: move the base look to Tailwind`.
+
 ### Task 2: Name (the hero)
 
 **Files:**
-- Create: `src/sections/NameEnhancer.tsx`, `src/styles/name.css`, `src/lib/glyphs.ts`, `tests/unit/glyphs.test.ts`
+- Create: `src/sections/NameEnhancer.tsx`, `src/lib/glyphs.ts`, `tests/unit/glyphs.test.ts`
 - Modify: `src/sections/Name.tsx`
 
 **Interfaces:**
 - Consumes: `SiteInfo` (`name`, `phrases`, `status`, `currently`), `onVisible`, `prefersReducedMotion`, `isPhone` from Task 1.
 - Produces: `glyphGrid(text: string, cols: number): string[]` and `initialsOf(name: string, max?: number): string` in `glyphs.ts`; `<NameEnhancer phrases={string[]} />` (client).
 
-Look: the name set huge in `.tall`, first name left and last name stepped in (`.n1`, `.n2`), the role line decoding between `phrases` with a blinking red caret, the status and "currently" lines under it, the lily drawn in characters behind it on a canvas, and the strip entrance (one red-edged black strip sweeps across; ahead of it the name is scrambled and the lily is missing). Mockup lines 28 to 53 (CSS) and 519 to 572 (script).
+Written in Tailwind (see Global Constraints). Look: the name set huge in `.tall`, first name left and last name stepped in (`.n1`, `.n2`), the role line decoding between `phrases` with a blinking red caret, the status and "currently" lines under it, the lily drawn in characters behind it on a canvas, and the strip entrance (one red-edged black strip sweeps across; ahead of it the name is scrambled and the lily is missing). Mockup lines 28 to 53 (CSS) and 519 to 572 (script).
 
 - [ ] **Step 1: Unit tests (RED)** for `initialsOf`: `'Justin Abuyuan' → 'JA'`, `'Intro Hub' → 'IH'`, `'' → ''`, `'Black Magic II: Phantom’s Causatum' → 'BM'` with `max` 2, a single word gives its first letter, emoji and accented letters are kept whole. For `glyphGrid`: a 1-row result has `cols` characters, empty text gives `[]`, output uses only the tone set `/:+=xz01{}#%&@8B` and spaces.
 - [ ] **Step 2: e2e tests (RED)**: the `h1` has accessible name equal to the stored name (not the scrambled text); the visible phrases never equal an empty string; with reduced motion the entrance is skipped and the name is readable immediately (no scrambled characters in `textContent` at any time, sampled at 0, 300 and 1500 ms); with JS disabled the name, phrases joined, status and "currently" are all visible; `currently` empty hides its line without a gap; canvas has `aria-hidden="true"`; at 375 px the hero has no sideways scroll.
 - [ ] **Step 3: Implement markup.** Server `Name.tsx` renders `h1` with `aria-label={name}` and the two visible spans `aria-hidden`, a screen-reader-only first phrase, the phrase line, status and currently. The entrance, the decode and the canvas live in `NameEnhancer` (client), which is the only part that may change text content and must restore the real words when done or when reduced motion is on.
 - [ ] **Step 4: Implement `glyphs.ts`** (pure) and use it for the lily and later drawn initials. The lily SVG (`/art/lily.svg`) is rasterised to a small offscreen canvas once to produce the character brightness map (mockup `cover` function, line ~590).
 - [ ] **Step 5: Canvas rules:** `devicePixelRatio` capped at 2; the animation loop (`rafLoop`) stops when the hero is off screen (`onVisible`) and on `visibilitychange`; the entrance plays once per visit (`sessionStorage` key `hero-seen`); phones use the simpler version (`isPhone`): smaller glyph size and the narrower strip, same as the mockup's `max-width:800px` rules.
-- [ ] **Step 6: Port CSS** `name.css` (hero, `.intro`, `.name`, `.saying`, `.caret`, `.about`, `.strip`), scoped under `.js` wherever it hides text for the entrance.
+- [ ] **Step 6: Style it in Tailwind** (hero, intro, name, saying, caret, about, strip; shapes the utilities cannot say go in `shapes.css`), scoped under the `js:` variant wherever it hides text for the entrance.
 - [ ] **Step 7: Run all checks.** Measure the home page JS size (`npm run build` output) and record it in the report. Screenshots at both viewports.
 - [ ] **Step 8: Commit** `feat: name, role line and drawn lily`.
 
 ### Task 3: Bands and the wipe between sections
 
 **Files:**
-- Create: `src/sections/Band.tsx`, `src/styles/bands.css`
+- Create: `src/sections/Band.tsx`
 - Modify: `src/app/(site)/layout.tsx`
 
 **Interfaces:**
 - Produces: `<Band text="Work experience" direction="down" | "up" />`, rendered between sections. It is `aria-hidden` (decorative); the section's own heading is the accessible name.
 
-Look: five slanted rows of the section's name, the middle one red and wide, scrolling sideways with the page while a black or paper wipe crosses. Mockup lines 46 to 53 (CSS) and 425 to 426 (script).
+Written in Tailwind (see Global Constraints). Look: five slanted rows of the section's name, the middle one red and wide, scrolling sideways with the page while a black or paper wipe crosses. Mockup lines 46 to 53 (CSS) and 425 to 426 (script).
 
 - [ ] **Step 1: Tests (RED).** A band renders only if the section after it renders (no band for a hidden section); every band is `aria-hidden="true"`; with reduced motion bands are replaced by one plain heading-size line (computed `position: static`, `height: auto`), nothing transforms; with JS off a band is the same plain line; no band text is read by axe as an unlabeled region.
 - [ ] **Step 2: Implement** `Band` with the sticky `.shift` stage and the `--f` wipe progress driven by scroll through a single passive scroll listener with `requestAnimationFrame` throttling shared by all bands (one listener, not one per band). Bands off screen do no work.
@@ -146,34 +166,34 @@ Look: five slanted rows of the section's name, the middle one red and wide, scro
 ### Task 4: Work
 
 **Files:**
-- Create: `src/sections/WorkPanels.tsx`, `src/styles/work.css`
+- Create: `src/sections/WorkPanels.tsx`, 
 - Modify: `src/sections/Work.tsx`, `src/sections/Picture.tsx` (add a `bw` option: grayscale, colour on hover)
 
 **Interfaces:**
 - Consumes: `Job[]` newest first, `formatRange`, `OpenLink`.
 - Produces: `<WorkPanels jobs={Job[]} />` (client enhancer). Server markup stays the plain list of links from plan 1; the enhancer reads it and adds the panel behaviour, so no content depends on JavaScript.
 
-Look: tall slanted panels side by side (one per job, vertical name and year at the foot), the newest job open and wide with its name, dates, role, summary and "see details" link, and a black-and-white side picture that turns to colour on hover; clicking another panel scrolls the pinned stage and opens that panel; more than 6 jobs shrink the far panels; on phones panels stack vertically with a smaller slant. The tattoo drawing sits over all panels (`outside` variant: lighter lines on dark panels, untouched on the open one). Mockup lines 54 to 115 and 259 to 288 (CSS), 427 to 472 and 586 to 612 (script).
+Written in Tailwind (see Global Constraints). Look: tall slanted panels side by side (one per job, vertical name and year at the foot), the newest job open and wide with its name, dates, role, summary and "see details" link, and a black-and-white side picture that turns to colour on hover; clicking another panel scrolls the pinned stage and opens that panel; more than 6 jobs shrink the far panels; on phones panels stack vertically with a smaller slant. The tattoo drawing sits over all panels (`outside` variant: lighter lines on dark panels, untouched on the open one). Mockup lines 54 to 115 and 259 to 288 (CSS), 427 to 472 and 586 to 612 (script).
 
 - [ ] **Step 1: Unit tests (RED)** in `tests/unit/panels.test.ts` for pure helpers in `src/lib/panels.ts`: `panelGrow(index, open, count): number` (open panel 1, neighbours `.42` shrink only when `count > 6`), `openIndexAtScroll(progress, count): number` (0 at progress 0, `count-1` at 1, clamped, `count` of 0 returns -1), `wideOpen(count)` (`count > 6 ? 8.8 : 7.4`).
 - [ ] **Step 2: e2e tests (RED)** at both viewports: the newest job is open on load; Tab reaches each panel's button and each "see details" link in order with a visible focus outline; pressing Enter on a closed panel opens it and does **not** navigate; "see details" navigates to `/work/<slug>` and Back returns with the same panel open and focus on the link; hovering the open panel's picture removes the grayscale filter; with 11 jobs (a new fixture variant `many`) the far panels shrink and no text overflows its panel; with 1 job and 2 jobs the layout is intentional (no empty gap, no half panel); a company name of 70 characters without spaces fits (wraps or truncates with ellipsis, never overflows the panel); a job without a picture shows no empty picture area; JS off: the page shows every job in a readable list with working links.
 - [ ] **Step 3: Implement** `WorkPanels` as a progressive enhancement: on mount it adds `data-enhanced` to the section, builds nothing new, and only toggles classes and CSS variables (`--g`, `--n`, `--s`). Closed panels are `<button aria-expanded>`, the open panel's body is visible, the details link is always a real link. The stage is sticky and scroll progress picks the open panel via `openIndexAtScroll`; clicking scrolls to that progress (smooth unless reduced motion).
 - [ ] **Step 4: Tattoo canvas** over the panels using `glyphs.ts` and `/art/tattoo-line.svg` and `/art/tattoo-lilies.svg`, drawn only while the Work stage is on screen, capped DPR 2, not drawn on phones or with reduced motion (plain panels).
-- [ ] **Step 5: Port CSS** for `side` thumbnail placement only (no `top`/`all`), the `foot` date placement only, and the phone vertical layout.
+- [ ] **Step 5: Style in Tailwind** the `side` thumbnail placement only (no `top`/`all`), the `foot` date placement only, and the phone vertical layout.
 - [ ] **Step 6: Run all checks;** screenshots at 1, 2, 5, 7 and 11 jobs at both viewports into the ledger folder.
 - [ ] **Step 7: Commit** `feat: work panels`.
 
 ### Task 5: Projects
 
 **Files:**
-- Create: `src/sections/ProjectSlides.tsx`, `src/styles/projects.css`
+- Create: `src/sections/ProjectSlides.tsx`, 
 - Modify: `src/sections/Projects.tsx`
 
 **Interfaces:**
 - Consumes: `Project[]`, `initialsOf`, `glyphGrid`, `OpenLink`.
 - Produces: server markup per project (`article` with name as heading, year, summary, badges, links, "see details" link) plus `<ProjectSlides />` enhancer that adds the sticky stacking and the name slide-in (`.in`).
 
-Look: each project is a full-screen slide; the picture sits on the grid in the `panel` shape (runs off the side and bottom), the name cuts across the picture's edge as a black bar with white text, a quiet date, slanted badges, "see details" and links; each slide slides over the last behind a slanted red edge; slides alternate sides (`flip`). A project without a picture draws its initials in the tattoo's characters on a canvas. Mockup lines 116 to 149 (CSS, `panel` frame only) and 482 to 518 (script).
+Written in Tailwind (see Global Constraints). Look: each project is a full-screen slide; the picture sits on the grid in the `panel` shape (runs off the side and bottom), the name cuts across the picture's edge as a black bar with white text, a quiet date, slanted badges, "see details" and links; each slide slides over the last behind a slanted red edge; slides alternate sides (`flip`). A project without a picture draws its initials in the tattoo's characters on a canvas. Mockup lines 116 to 149 (CSS, `panel` frame only) and 482 to 518 (script).
 
 - [ ] **Step 1: Tests (RED).** Unit: `initialsOf` reuse covered; `alternates(index)` pure helper returns `flip` for odd indices. e2e: every project name is a heading; a project with no picture shows a canvas with `role="img"` and `aria-label` equal to the project name; with no links and no badges there is no empty box (computed height of the info block equals its content); a very wide and a very tall picture both fill the frame (`object-fit: cover`) and never exceed it; a 80-character name wraps inside the bar; two projects stack in order and the second can be reached by scroll and by Tab; reduced motion and JS off: slides are plain stacked cards.
 - [ ] **Step 2: Implement markup** and enhancer; sticky stacking only above 800 px wide and 560 px high (the mockup's `min-height` rule), plain stacking below.
@@ -184,13 +204,13 @@ Look: each project is a full-screen slide; the picture sits on the grid in the `
 ### Task 6: More (blurb, stats, stack)
 
 **Files:**
-- Create: `src/styles/more.css`
+- Create: 
 - Modify: `src/sections/More.tsx`
 
 **Interfaces:**
 - Consumes: `More` (`blurb`, `stats`, `stack`, `showCommits`, `showSpotify`). Commits and Spotify are not rendered here (plan 3).
 
-Look: black section on the same grid; the blurb as one large statement (`.me`, max 25ch); the stats as a poster (each line set to the full width, numbers bright and the words quiet, a red slanted cut between pairs); the stack as large slanted badges grouped by name. Mockup lines 150 to 164 and 176 to 183 (`poster` and `badges` only), 487 to 495.
+Written in Tailwind (see Global Constraints). Look: black section on the same grid; the blurb as one large statement (`.me`, max 25ch); the stats as a poster (each line set to the full width, numbers bright and the words quiet, a red slanted cut between pairs); the stack as large slanted badges grouped by name. Mockup lines 150 to 164 and 176 to 183 (`poster` and `badges` only), 487 to 495.
 
 - [ ] **Step 1: Tests (RED).** Unit: `posterLines(stats): { value: string; label: string }[][]` in `src/lib/poster.ts` groups stats so each line holds one or two pairs (odd count leaves the last alone), empty gives `[]`. e2e: no blurb hides only the blurb; no stats hides only the stats; nothing at all hides the whole section, its band and its menu link; a stat value of 12 characters stays within the viewport at 375 px; stack groups with empty items are skipped; headings "Stack" are `h3` inside the `More` section and are uppercase by CSS.
 - [ ] **Step 2: Implement** `More.tsx` and CSS. Stat numbers fit their line using CSS (`font-size` in `vw` with a `min()` cap), not JavaScript.
@@ -200,10 +220,10 @@ Look: black section on the same grid; the blurb as one large statement (`.me`, m
 ### Task 7: Contact
 
 **Files:**
-- Create: `src/styles/contact.css`
+- Create: 
 - Modify: `src/sections/Contact.tsx`, `src/sections/CopyEmail.tsx`
 
-Look: full-height section on the grid with the big "Let's build something." (`.tall`, max 8ch), the email as a wide skewed black button that turns red on hover and copies on press ("Copy email" becomes "Copied" for 2 s, announced politely), then GitHub, LinkedIn, Resume and SE Webring as underlined links; a drifting character drawing in the background (canvas, off screen = stopped, off on phones and reduced motion). Mockup lines 184 to 189 and 591 to 597.
+Written in Tailwind (see Global Constraints). Look: full-height section on the grid with the big "Let's build something." (`.tall`, max 8ch), the email as a wide skewed black button that turns red on hover and copies on press ("Copy email" becomes "Copied" for 2 s, announced politely), then GitHub, LinkedIn, Resume and SE Webring as underlined links; a drifting character drawing in the background (canvas, off screen = stopped, off on phones and reduced motion). Mockup lines 184 to 189 and 591 to 597.
 
 - [ ] **Step 1: e2e tests (RED).** Clicking the button puts the email on the clipboard (Playwright clipboard permission) and the status text reads "Copied" in an `aria-live="polite"` region, then returns to "Copy email"; the email is real text (selectable, not an image); keyboard Enter and Space both copy; with `navigator.clipboard` unavailable the button falls back to selecting the email and says "Press Ctrl or Cmd+C" (never fails silently); missing github/linkedin/webring each hide only their own link; the Resume link points at `/resume.pdf`; JS off: the email is a `mailto:` link.
 - [ ] **Step 2: Implement** the markup (the button becomes a link to `mailto:` when JS is off: render `<a href="mailto:...">` and let the client enhancer intercept the click), CSS and the canvas.
@@ -213,14 +233,14 @@ Look: full-height section on the grid with the big "Let's build something." (`.t
 ### Task 8: Details
 
 **Files:**
-- Create: `src/styles/details.css`
+- Create: 
 - Modify: `src/sections/Details.tsx`, `src/sections/RichText.tsx`, `src/app/(site)/work/[slug]/page.tsx`, `src/app/(site)/projects/[slug]/page.tsx` (markup only: the left column holds the big year, the name, the role and badges; the right holds the picture and the body)
 
 **Interfaces:**
 - Consumes: Task 5's `Badges`, `initialsOf`; `Details` props stay exactly as in plan 1. **Do not change `Details`'s keyboard, focus, `close` or Back logic.**
 - Produces: CSS-only open and close transition (a red slash, then paper, grows from the opener's outline; closes faster than it opens) driven by a `data-state` attribute that `Details` sets; instant under reduced motion.
 
-Look: the column layout (`data-head=column`): left column sticky with the big year, the name in a black bar, role and badges; right column with a 16:9 lead picture, the summary in large type, then the body (headings, lists, pull quotes, figures and pairs, code blocks in black, links in dark red); neighbours' names on the edges as slanted panels on wide screens, and one slanted bottom bar on phones with Close in the middle. Moving between neighbours plays one red slash across. Mockup lines 289 to 343 (CSS, `column` and `edges`/`bar` only) and 450 to 472.
+Written in Tailwind (see Global Constraints). Look: the column layout (`data-head=column`): left column sticky with the big year, the name in a black bar, role and badges; right column with a 16:9 lead picture, the summary in large type, then the body (headings, lists, pull quotes, figures and pairs, code blocks in black, links in dark red); neighbours' names on the edges as slanted panels on wide screens, and one slanted bottom bar on phones with Close in the middle. Moving between neighbours plays one red slash across. Mockup lines 289 to 343 (CSS, `column` and `edges`/`bar` only) and 450 to 472.
 
 - [ ] **Step 1: Tests (RED).** e2e at both viewports: the plan-1 details tests still pass unchanged; the lead picture is absent (no empty box) for a job without one and its initials are drawn instead; the body's four block types (picture, picture pair, quote, code) all render inside the column and never exceed it; a body picture with no alt text renders with `alt=""`; long unbroken text and a 120-character code line scroll inside the `pre` and do not widen the page; the neighbour controls show the neighbours' short names; with one job there are no neighbour controls and arrows do nothing (plan 1 behaviour); the open transition is skipped under reduced motion (the dialog is fully opaque in the first frame after the click); Tab never leaves the dialog; the page behind stays `inert`; Back closes in one step after three neighbour moves (plan 1 test, still green).
 - [ ] **Step 2: Implement** markup and CSS; the year is `formatRange` split into a big first value and a smaller second line. For projects the year is `project.year`.
@@ -232,13 +252,13 @@ Look: the column layout (`data-head=column`): left column sticky with the big ye
 ### Task 9: Lens cursor
 
 **Files:**
-- Create: `src/sections/Cursor.tsx`, `src/styles/cursor.css`, `src/lib/lens.ts`, `tests/unit/lens.test.ts`
+- Create: `src/sections/Cursor.tsx`, `src/lib/lens.ts`, `tests/unit/lens.test.ts`
 - Modify: `src/app/(site)/layout.tsx` (load `Cursor` with `next/dynamic`, `ssr: false`, only when a fine pointer is present)
 
 **Interfaces:**
 - Produces: `lensShapeAt(section: 'home' | 'work' | 'end' | 'band' | 'flip' | 'link' | 'open'): { w: number; h: number; r: number; skew: number }` returning the mockup's sizes (blob 58×58 round by default; work 22×96 skew -11; open 26×26 skew -11; end 44×44 square; link 78×36 skew -11; band 112×24 skew -24; flip 24×54 skew -11).
 
-Look: an inverting blob that follows the mouse and changes shape by section; on the red band it is straight black and white; it is a dot-lens that reveals the tattoo characters under it on the hero and contact canvases. Mouse only; never on touch, never with reduced motion. Mockup lines 240 to 258 and 573 to 585.
+Written in Tailwind (see Global Constraints). Look: an inverting blob that follows the mouse and changes shape by section; on the red band it is straight black and white; it is a dot-lens that reveals the tattoo characters under it on the hero and contact canvases. Mouse only; never on touch, never with reduced motion. Mockup lines 240 to 258 and 573 to 585.
 
 - [ ] **Step 1: Unit tests (RED)** for `lensShapeAt` for all seven keys (exact numbers above) and an unknown key returns the default blob.
 - [ ] **Step 2: e2e tests (RED).** On a desktop project with a mouse the cursor element exists and follows `page.mouse.move`; at 375×812 with touch emulation the cursor chunk is **never requested** (assert no network request for it and no `.cur` element); with `prefers-reduced-motion: reduce` the cursor is absent and the normal system cursor shows; the system cursor is hidden only while the lens is visible (`html[data-cursor]`), and restored on `pointerleave` and when the tab loses focus; links and buttons stay clickable through the lens (`pointer-events: none`).

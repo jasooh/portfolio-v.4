@@ -40,7 +40,7 @@ One Next.js app holds both the public site and the editor (Sanity Studio at `/st
 | Editor | Sanity Studio 7.1, exact version pinned, embedded at `/studio` | Sanity hosts the editor's data, so nothing to run or migrate **(Justin's choice)** |
 | Content and files | Sanity's hosted content store. Pictures and the resume are Sanity assets, served from `cdn.sanity.io` | One service for text and files |
 | Saved answers | Upstash Redis, added from Vercel's Marketplace | Sanity's free plan has only public datasets, so Spotify's login and the last good GitHub and Spotify answers can't go there **(Justin's choice)** |
-| Styling | CSS Modules plus one file of shared values, no Tailwind | The mockup is already plain CSS with unusual shapes **(my call)** |
+| Styling | Tailwind CSS v4, with the mockup's colours, fonts and angles as theme values, and a small plain-CSS file for the unusual shapes | **Justin's call (23 Dec 2026), replacing my plain-CSS suggestion.** Most of the mockup becomes utility classes; clip-paths, blend modes and canvas-driven effects stay as small custom CSS |
 | Motion | CSS, Web Animations and canvas, no animation library | The mockup needs nothing else, and it keeps the page light **(my call)** |
 | Fonts | League Gothic, Syncopate, Host Grotesk through `next/font` | Served from the site itself, with no request to Google |
 | Tests | Vitest, Playwright, axe | Section 11 |
