@@ -136,6 +136,16 @@ h2 {
   .js [data-reveal='slant'][data-in='false'] {
     clip-path: polygon(0 0, 0 0, calc(var(--lean) * -1) 100vh, 0 100vh);
   }
+  /* bar: the element's child (a name bar) slides in along the 11 degree slant from 46vw off its side (--bar-from: -46vw, or 46vw from the right) over the reveal time after 0.1s, and never fades. The element itself stays put so the observer can measure it. */
+  .js [data-reveal='bar'][data-in='false'] {
+    opacity: 1;
+  }
+  .js [data-reveal='bar'] > * {
+    transition: transform var(--reveal-time) 0.1s var(--ease-out-expo);
+  }
+  .js [data-reveal='bar'][data-in='false'] > * {
+    transform: translateX(var(--bar-from, -46vw)) skewX(calc(-1 * var(--angle-slant)));
+  }
 }
 
 /* Bands between sections (Band.tsx, mockup .band). A row: the section's name, repeated, in the tall font slanted, black on black with a grey outline. Only the red row shows in the plain form. */
@@ -702,5 +712,222 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   .js :is(.work, .work-back, .work-item, .work-tag, .work-full, .work-odate, .work-thumb) {
     transition: none;
+  }
+}
+
+/* ---- Projects (Projects.tsx, mockup .projects and .proj, lines 116 to 149 and 188 to 200, the "panel" picture only). Every form is a stack of cards: no script, reduced motion, phones and short screens. Only large screens with scripts and motion get the sticking slides (the block at the end). ---- */
+
+/* A card's colours, which its parts read: the background with its 7 grid lines (--bg, --line), the words (--ink, --quiet for the year), the name bar (--bar, --on-bar), the links (--link), the badges (--chip) and where the bar's reveal starts (--bar-from). Flipped cards are dark and their bar comes in from the right. A background that stacks a positioned, sized gradient on a colour, which a utility cannot say. */
+.proj {
+  --bg: var(--color-paper);
+  --line: var(--color-rule);
+  --ink: #000;
+  --quiet: #545962;
+  --bar: #000;
+  --on-bar: #fff;
+  --link: #a90f27;
+  --bar-from: -46vw;
+  color: var(--ink);
+  background:
+    linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0 / calc(100% / 7) 100%,
+    var(--bg);
+}
+.proj[data-flip] {
+  --bg: #000;
+  --line: #1b1d20;
+  --ink: #eceef0;
+  --quiet: #a9aeb5;
+  --bar: var(--color-paper);
+  --on-bar: #000;
+  --link: #ff6b7f;
+  --chip: #2a2d31;
+  --bar-from: 46vw;
+}
+/* Phones: one column. The picture comes first, full width, its foot cut at a slant; the name bar overlaps that foot, then the words. */
+.proj-pin {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 70px var(--spacing-pad) 80px;
+}
+.proj-shot {
+  order: -1;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-inline: calc(var(--spacing-pad) * -1);
+}
+/* The picture's frame: it crops whatever shape the picture is (the picture covers it), and it is a size container so the stand-in initials can be sized to it. */
+.proj-im {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--line);
+  container-type: size;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10vw), 0 100%);
+}
+.proj-im[data-bare] {
+  background: #121315;
+}
+/* The initials in the tall font, standing in for the drawing (and for good without scripts), leaning at the slant. */
+.proj-initials {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a4e56;
+  font-size: 80cqh;
+  transform: skewX(calc(-1 * var(--angle-slant)));
+}
+/* The name: a bar in the wide font leaning at the slant, wrapping line by line with each line its own block (box-decoration-break, which utilities cannot say). The pointer goes through it to the picture. */
+.proj-head {
+  position: relative;
+  z-index: 2;
+  margin-top: -26px;
+  pointer-events: none;
+}
+.proj-name {
+  font-size: 27px;
+  line-height: 1.42;
+  transform: skewX(calc(-1 * var(--angle-slant)));
+}
+.proj-name[data-long] {
+  font-size: 20px;
+}
+.proj-name > span {
+  background: var(--bar);
+  color: var(--on-bar);
+  padding: 0.14em 0.42em 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.proj-info {
+  margin-top: 22px;
+}
+/* The picture grows a little under the pointer (motion allowed, pointers that hover). */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .proj-pic {
+    transition: transform 0.6s var(--ease-out-expo);
+  }
+  .proj-shot:hover .proj-pic {
+    transform: scale(1.025);
+  }
+}
+/* Wider screens: the mockup's grid. The picture at 16:9 on one side, the name across its edge from the top of the other side, the words at the foot. Flipped cards swap sides. */
+@media (min-width: 801px) {
+  .proj-pin {
+    display: grid;
+    grid-template-columns: minmax(230px, 1fr) min(67vw, calc((100svh - 138px) * 16 / 9));
+    column-gap: 3vw;
+    align-content: center;
+    padding: 74px var(--spacing-pad) 44px;
+  }
+  .proj[data-flip] .proj-pin {
+    grid-template-columns: min(67vw, calc((100svh - 138px) * 16 / 9)) minmax(230px, 1fr);
+  }
+  .proj-shot {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  .proj[data-flip] .proj-shot {
+    grid-area: 1 / 1;
+  }
+  .proj-im {
+    clip-path: none;
+  }
+  .proj-head {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: start;
+    align-self: start;
+    width: 42vw;
+    margin-top: 2.4vw;
+  }
+  .proj[data-flip] .proj-head {
+    justify-self: end;
+    width: 34vw;
+    margin-right: -1vw;
+  }
+  .proj-name {
+    font-size: clamp(28px, 3.9vw, 66px);
+  }
+  .proj-name[data-long] {
+    font-size: clamp(20px, 2.3vw, 38px);
+  }
+  .proj-info {
+    grid-area: 1 / 1;
+    align-self: end;
+    margin: 0;
+  }
+  .proj[data-flip] .proj-info {
+    grid-area: 1 / 2;
+  }
+}
+
+/* The slides: large screens (above 800 by 560) with scripts and motion. Each card is one screen of content under a slanted top --d tall (the 11 degree slant across the full width) with a red edge --e. It sticks with its content filling the screen, so the next slides over it; the first has no edge. Its address (/#projects-<slug>) scrolls past the edge to the content. */
+@media screen and (prefers-reduced-motion: no-preference) and (min-width: 801px) and (min-height: 561px) {
+  .js .proj {
+    --d: calc(tan(var(--angle-slant)) * 100vw);
+    --e: 14px;
+    position: sticky;
+    top: calc((var(--d) + var(--e)) * -1);
+    height: calc(100svh + var(--d) + var(--e));
+    padding-top: calc(var(--d) + var(--e));
+    scroll-margin-top: calc((var(--d) + var(--e)) * -1);
+    background: var(--color-accent);
+    clip-path: polygon(0 var(--d), 100% 0, 100% 100%, 0 100%);
+  }
+  .js .proj:first-child {
+    --d: 0px;
+    --e: 0px;
+    clip-path: none;
+  }
+  /* The slide's own colour and grid lines, cut the red edge's width below the slanted top. */
+  .js .proj::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, var(--line) 1px, transparent 1px) -1px 0 / calc(100% / 7) 100%,
+      var(--bg);
+    clip-path: polygon(0 calc(var(--d) + var(--e)), 100% var(--e), 100% 100%, 0 100%);
+  }
+  .js .proj:first-child::before {
+    clip-path: none;
+  }
+  .js .proj-pin {
+    height: 100svh;
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
+    padding: 104px var(--spacing-pad) 64px;
+  }
+  /* panel: the picture runs off the side and the bottom of the screen below the menu, its inner edge slanted (--k: the slant across its height). */
+  .js .proj-shot {
+    --h: calc(100svh - 74px);
+    position: absolute;
+    top: 74px;
+    right: 0;
+    width: 66vw;
+    height: var(--h);
+    aspect-ratio: auto;
+    grid-area: auto;
+  }
+  .js .proj[data-flip] .proj-shot {
+    right: auto;
+    left: 0;
+    grid-area: auto;
+  }
+  .js .proj-im {
+    --k: calc(var(--h) * tan(var(--angle-slant)));
+    clip-path: polygon(var(--k) 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .js .proj[data-flip] .proj-im {
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--k)) 100%, 0 100%);
+  }
+  .js .proj:not([data-flip]) .proj-head {
+    width: 47vw;
+    text-align: right;
+  }
+  .js .proj[data-flip] .proj-head {
+    width: 39vw;
   }
 }

@@ -56,8 +56,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         <Scroll details={children}>
           <Triggers />
           <Menu name={site.name} links={links} />
-          {/* The name (#top) and the work panels (#work) fill the screen edge to edge and set their own spacing. */}
-          <main className="[&>section:not(#top,#work)]:px-pad [&>section:not(#top,#work)]:py-16">
+          {/* The name (#top), the work panels (#work) and the project slides (#projects) fill the screen edge to edge and set their own spacing. */}
+          <main className="[&>section:not(#top,#work,#projects)]:px-pad [&>section:not(#top,#work,#projects)]:py-16">
             <Name site={site} />
             {/* Each band shows only when the section after it does. The section keeps the id the menu links to. */}
             {jobs.length > 0 && <Band text="Work experience" direction="down" />}
