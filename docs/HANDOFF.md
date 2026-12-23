@@ -11,7 +11,7 @@ Written 22 December 2026, when the work moved to a new computer.
 | Mockup of the whole site | Finished, all style choices locked in |
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Code built and merged to `main`; hand steps still open (below) |
-| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance), Task 2b (shared scroll triggers), Task 3 (bands and the wipe between sections), Task 4 (work panels and the tattoo), Task 5 (project slides) and Task 6 (More: blurb, stats poster, stack badges) done. **Next: Task 7 (Contact)** |
+| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance), Task 2b (shared scroll triggers), Task 3 (bands and the wipe between sections), Task 4 (work panels and the tattoo), Task 5 (project slides), Task 6 (More: blurb, stats poster, stack badges) and Task 7 (Contact: copy email button, links, background drawing) done. **Next: Task 8** |
 | Build plan 3 (services and launch) | Not written, on purpose. Written when plan 2 is finished |
 | Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Plan 1 code is built, reviewed and merged to `main` (Tasks 1 to 8, plus the code of Task 4). Open hand steps: Studio upload checks, seeding content, the backup workflows and one real restore, Justin's trial (Task 9). Sanity project `hvobw0bj`, Vercel preview and the publish webhook work |
 
@@ -75,13 +75,14 @@ The plan has the full steps and tests.
 - [x] Task 4: work panels (slanted, newest open, scroll and buttons pick the open one, phone stack, tattoo on desktop). Test-only page `/__panels?n=…` (fixture builds only)
 - [x] Task 5: project slides (slides behind a slanted red edge at every width with scripts, sticking only above 800 by 560 with motion, plain cards without scripts, "panel" picture, name bar slide-in as the `bar` reveal preset, initials drawn in characters for projects without a picture, shared `Badges`). Test-only page `/__projects?n=…` (fixture builds only)
 - [x] Task 6: More (black on the dark grid lines, the blurb as one large statement, the stats as a poster set to the full width by CSS alone from widths worked out in `src/lib/poster.ts`, two a line with a red cut, one a line on phones, the stack as large badges by group; no scripts needed, no motion in the mockup for it). Test-only page `/__more?stats=…` (fixture builds only)
+- [x] Task 7: Contact (full screen on the grid, the big heading, the email as a slanted black button that turns red; a mailto link without scripts, copies with scripts, says "Copied" for 2 s in a polite live region, and selects the address with "Press Ctrl or Cmd+C" where the browser cannot copy; Enter and Space both copy; underlined links that each hide alone; the drawing in characters behind it on desktop with motion, loaded late). Test-only page `/__contact?email=long|none&github=0…` (fixture builds only)
 - [ ] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
 - [ ] Phone and reduced motion versions, built together with each section
 - [ ] Test on a real iPhone at the end of each section. The mockup has never been on a real phone
 
 ### Watch items
 
-- Home page JavaScript: 187.1 KB gzip after Task 5, unchanged by Task 6 (target 170 KB; Task 4 left it at 186.8 KB, Task 5 added 0.4 KB; the tattoo and the drawn initials load later). Find savings before launch.
+- Home page JavaScript: 188.1 KB gzip after Task 7 (187.1 KB after Task 5 and 6; Task 7 added 0.9 KB for the copy button and the drawing's loader) (target 170 KB; Task 4 left it at 186.8 KB, Task 5 added 0.4 KB; the tattoo and the drawn initials load later). Find savings before launch.
 - Project slides keep their slanted red edge at every width with scripts; they stick only on screens above 800 by 560 with motion allowed. Phones, short screens and reduced motion show the same slides one after another (as in the mockup). Without scripts they are plain cards.
 - Work panels on a real iPhone: not checked yet (the stage is pinned with `position: sticky` and `svh` units).
 - Phone menu over the lily: on 375 px the hero's lily reaches the menu; today 2 letter pixels of "Work" sit on a grey glyph at about 2.4:1 (everything over paper is 9.5:1 or better). Fine now; recheck if the lily crop, menu or name changes (`tests/e2e/hero.spec.ts` logs the numbers).

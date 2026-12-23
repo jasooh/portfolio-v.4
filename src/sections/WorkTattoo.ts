@@ -1,4 +1,5 @@
 import { pick, TONES } from '@/lib/glyphs'
+import { cover, loadDrawing } from '@/lib/ink'
 import { isPhone, rafLoop } from '@/lib/motion'
 
 // The tattoo over the work panels, in the mockup's "fine" characters and its "outside" placement:
@@ -12,39 +13,6 @@ const LINE = ['#464a52', '#5a5f68', '#747a84'] // the line drawing, light to hea
 const RED = ['#5a1c27', '#7c2332', '#a12b40'] // the lilies, light to heavy
 
 type Mark = { x: number; y: number; red: boolean; tone: number; ch: string }
-
-/** How much of each character cell (w by g, on a picture iw by ih) the drawing's ink covers, 0 to 1. */
-function cover(img: HTMLImageElement, iw: number, ih: number, w: number, g: number): Float32Array {
-  const n = Math.ceil(iw / w),
-    m = Math.ceil(ih / g),
-    X = 5
-  const o = document.createElement('canvas')
-  o.width = n * X
-  o.height = m * X
-  const c = o.getContext('2d', { willReadFrequently: true })!
-  c.drawImage(img, 0, 0, (iw / w) * X, (ih / g) * X)
-  const D = c.getImageData(0, 0, n * X, m * X).data
-  const out = new Float32Array(n * m)
-  for (let y = 0; y < m * X; y++)
-    for (let x = 0; x < n * X; x++) out[((y / X) | 0) * n + ((x / X) | 0)] += D[(y * n * X + x) * 4 + 3] / 255 / X / X
-  return out
-}
-
-/** Loads one of the drawings; the files have only a viewBox, so it gets a size a canvas can draw. */
-async function load(url: string): Promise<HTMLImageElement> {
-  const svg = await (await fetch(url)).text()
-  const src = URL.createObjectURL(
-    new Blob([svg.replace('<svg ', '<svg width="1206" height="1440" ')], { type: 'image/svg+xml' }),
-  )
-  try {
-    const img = new Image()
-    img.src = src
-    await img.decode()
-    return img
-  } finally {
-    URL.revokeObjectURL(src)
-  }
-}
 
 /**
  * Draws the tattoo on `cv` while the stage is on screen (WorkPanels passes Triggers' progress and
@@ -167,7 +135,7 @@ export function startTattoo(cv: HTMLCanvasElement, section: HTMLElement) {
   }
   addEventListener('resize', onResize)
 
-  Promise.all([load('/art/tattoo-line.svg'), load('/art/tattoo-lilies.svg'), document.fonts.ready])
+  Promise.all([loadDrawing('/art/tattoo-line.svg'), loadDrawing('/art/tattoo-lilies.svg'), document.fonts.ready])
     .then(([l, r]) => {
       if (!alive) return
       lines = l

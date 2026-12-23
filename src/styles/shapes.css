@@ -1012,3 +1012,30 @@ h2 {
     white-space: pre;
   }
 }
+
+/* ---- Contact (Contact.tsx, CopyEmail.tsx, mockup .end and .mail, lines 184 to 189 and 196). ---- */
+
+/* The email button leans at the page's slant (a transform utilities cannot name by the shared angle); its red hover layer sits under the words. */
+.mail {
+  position: relative;
+  background: #000;
+  transform: skewX(calc(-1 * var(--angle-slant)));
+}
+/* The red that fades in on hover and on keyboard focus: a layer whose opacity animates, so only opacity moves (never the background colour). The focus ring stays on the link, 3px out, paper showing between it and the red. */
+.mail::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  opacity: 0;
+  transition: opacity 0.18s;
+}
+.mail:hover::before,
+.mail:focus-visible::before {
+  opacity: 1;
+}
+/* The words stand back up (counter-slant), above the red layer. */
+.mail-in {
+  position: relative;
+  transform: skewX(var(--angle-slant));
+}

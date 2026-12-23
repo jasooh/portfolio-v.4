@@ -38,8 +38,11 @@ test('hides a section and its menu link when it has no content', async ({ page }
 test('copy email puts the address on the clipboard and says so', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')
-  await page.getByRole('button', { name: 'Copy email address' }).click()
-  await expect(page.getByRole('status')).toHaveText('Copied.')
+  // The email is a link (mailto without JavaScript) that copies once scripts run.
+  const mail = page.getByRole('link', { name: 'test@example.com Copy email' })
+  await expect(mail).toHaveAttribute('data-enhanced', '')
+  await mail.click()
+  await expect(page.locator('main #contact [role="status"]')).toHaveText('Copied')
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('test@example.com')
 })
 
