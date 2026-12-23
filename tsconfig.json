@@ -34,9 +34,15 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    ".next-sparse/types/**/*.ts",
+    ".next-sparse/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next-sparse/dev",
+    ".next-sparse/server",
+    ".next-sparse/static",
+    ".next-sparse/cache"
   ]
 }

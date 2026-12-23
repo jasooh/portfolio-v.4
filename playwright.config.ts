@@ -1,35 +1,68 @@
 import { defineConfig, devices } from '@playwright/test'
 
-/**
- * See https://playwright.dev/docs/test-configuration.
- */
+// The browser suite runs against PRODUCTION builds that read made-up content from
+// tests/fixtures (CONTENT_SOURCE=fixture). Nothing here may reach a real Sanity dataset:
+//  - the Sanity settings below are dummies (the project id does not exist),
+//  - tests/e2e/block-network.mjs refuses every connection that leaves this computer.
+// Port 3100 serves the full fixture; port 3101 serves a "sparse" fixture (one job, no
+// projects, no more, no resume) from its own build folder, for the missing-content tests.
+export const FULL = 'http://localhost:3100'
+export const SPARSE = 'http://localhost:3101'
+
+const base = {
+  CONTENT_SOURCE: 'fixture',
+  NEXT_PUBLIC_SANITY_PROJECT_ID: 'e2edummy',
+  NEXT_PUBLIC_SANITY_DATASET: 'development',
+  SANITY_WEBHOOK_SECRET: 'e2e-dummy-secret',
+  NEXT_TELEMETRY_DISABLED: '1',
+  NODE_OPTIONS: '--no-deprecation --import ./tests/e2e/block-network.mjs',
+}
+
+// Optional: use an already-installed Chromium instead of the one Playwright expects
+// (for example when only a neighbouring revision is on this computer).
+const executablePath = process.env.PW_CHROMIUM_PATH || undefined
+
 export default defineConfig({
   testDir: './tests/e2e',
-  /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
-  /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
-  /* Opt out of parallel tests on CI. */
   workers: process.env.CI ? 1 : undefined,
-  /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
-    /* Base URL to use in actions like `await page.goto('/')`. */
-    // baseURL: 'http://localhost:3000',
-
-    /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
-    trace: 'on-first-retry',
-  },
+  reporter: process.env.CI ? 'github' : 'list',
+  use: { baseURL: FULL, trace: 'on-first-retry', launchOptions: { executablePath } },
   projects: [
     {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'], channel: 'chromium' },
+      name: 'desktop',
+      use: { ...devices['Desktop Chrome'], channel: 'chromium', viewport: { width: 1440, height: 820 } },
+    },
+    {
+      name: 'phone',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chromium',
+        viewport: { width: 375, height: 812 },
+        isMobile: true,
+        hasTouch: true,
+      },
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    reuseExistingServer: true,
-    url: 'http://localhost:3000',
-  },
+  webServer: [
+    {
+      command: 'npm run build && npx next start -p 3100',
+      url: FULL,
+      reuseExistingServer: false,
+      timeout: 600_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: base,
+    },
+    {
+      command: 'npm run build && npx next start -p 3101',
+      url: SPARSE,
+      reuseExistingServer: false,
+      timeout: 600_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...base, FIXTURE_VARIANT: 'sparse', NEXT_DIST_DIR: '.next-sparse' },
+    },
+  ],
 })

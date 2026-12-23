@@ -2,6 +2,10 @@
 import type { PortableTextBlock } from 'sanity'
 import type { Job, More, Project, SiteInfo } from '../../src/lib/types'
 
+// FIXTURE_VARIANT=sparse is for the browser suite's missing-content tests: one job, no
+// projects, nothing under "more", no resume.
+const sparse = process.env.FIXTURE_VARIANT === 'sparse'
+
 const picture = (alt: string) => ({
   url: 'https://cdn.sanity.io/images/fixture/development/fixture-800x600.jpg',
   width: 800,
@@ -21,7 +25,7 @@ const body = (text: string): PortableTextBlock[] => [
   },
 ]
 
-export const jobs: Job[] = [
+const fullJobs: Job[] = [
   {
     slug: 'acme',
     company: 'Acme Corp',
@@ -46,7 +50,7 @@ export const jobs: Job[] = [
   },
 ]
 
-export const projects: Project[] = [
+const fullProjects: Project[] = [
   {
     slug: 'first-project',
     name: 'First Project',
@@ -69,7 +73,7 @@ export const projects: Project[] = [
   },
 ]
 
-export const site: SiteInfo = {
+const fullSite: SiteInfo = {
   name: 'Test Person',
   phrases: ['Developer', 'Maker'],
   status: 'Open to work.',
@@ -83,7 +87,7 @@ export const site: SiteInfo = {
   searchDescription: 'A made-up portfolio for tests.',
 }
 
-export const more: More = {
+const fullMore: More = {
   blurb: 'Things that did not fit elsewhere.',
   stats: [{ value: '3', label: 'cats' }],
   stack: [{ group: 'Web', items: ['TypeScript', 'Next.js'] }],
@@ -91,11 +95,27 @@ export const more: More = {
   showSpotify: false,
 }
 
-export const resumeUrl = 'https://cdn.sanity.io/files/fixture/development/resume.pdf'
+const fullResumeUrl = 'https://cdn.sanity.io/files/fixture/development/resume.pdf'
+
+export const jobs: Job[] = sparse ? fullJobs.slice(0, 1) : fullJobs
+export const projects: Project[] = sparse ? [] : fullProjects
+export const site: SiteInfo = sparse ? { ...fullSite, hasResume: false } : fullSite
+export const more: More = sparse
+  ? { blurb: null, stats: [], stack: [], showCommits: false, showSpotify: false }
+  : fullMore
+export const resumeUrl: string | null = sparse ? null : fullResumeUrl
+
+// Picture blocks already have the shape content.ts gives them (see toBody there).
+const extras = (alt: string): PortableTextBlock[] =>
+  [
+    { _type: 'code', _key: 'c1', language: 'ts', code: 'const answer = 42\nconsole.log(answer)' },
+    { _type: 'quote', _key: 'q1', text: 'A pull quote.' },
+    { _type: 'picture', _key: 'p1', picture: picture(alt), caption: 'A caption.' },
+  ] as unknown as PortableTextBlock[]
 
 export const bodies: Record<string, PortableTextBlock[]> = {
-  acme: body('Details about Acme.'),
-  'first-project': body('Details about the first project.'),
+  acme: [...body('Details about Acme.'), ...extras('Inside the Acme office')],
+  'first-project': [...body('Details about the first project.'), ...extras('The first project')],
 }
 
 // Only visible when draft is true, like an unpublished document.

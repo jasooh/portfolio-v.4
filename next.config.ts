@@ -5,6 +5,8 @@ import { fileURLToPath } from 'url'
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 
 const nextConfig: NextConfig = {
+  // The browser suite builds a second copy of the site for its sparse-content tests.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'cdn.sanity.io' }],
     deviceSizes: [640, 1080, 1920],

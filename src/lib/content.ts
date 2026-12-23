@@ -17,8 +17,11 @@ const PROJECT = `"slug": slug.current, name, shortName, year, summary, stack, li
 
 const JOBS_QUERY = `*[_type == "job" && defined(slug.current)]{${JOB}}`
 const PROJECTS_QUERY = `*[_type == "project" && defined(slug.current)] | order(orderRank){${PROJECT}}`
-const JOB_DETAILS_QUERY = `*[_type == "job" && slug.current == $slug][0]{${JOB}, "body": details}`
-const PROJECT_DETAILS_QUERY = `*[_type == "project" && slug.current == $slug][0]{${PROJECT}, "body": details}`
+// Pictures inside details are expanded so the page can show them without touching Sanity.
+const IMG = `{alt, hotspot, "asset": asset->{_id}}`
+const BODY = `"body": details[]{..., _type == "picture" => {"image": image${IMG}}, _type == "picturePair" => {"left": left${IMG}, "right": right${IMG}}}`
+const JOB_DETAILS_QUERY = `*[_type == "job" && slug.current == $slug][0]{${JOB}, ${BODY}}`
+const PROJECT_DETAILS_QUERY = `*[_type == "project" && slug.current == $slug][0]{${PROJECT}, ${BODY}}`
 const SITE_QUERY = `*[_type == "site" && _id == "site"][0]{name, phrases, status, currently, email, github, linkedin, webring, "resumeUrl": resume.asset->url, searchTitle, searchDescription}`
 const MORE_QUERY = `*[_type == "more" && _id == "more"][0]{blurb, stats, stack, showCommits, showSpotify}`
 
@@ -73,7 +76,33 @@ function toPicture(raw: RawPicture | undefined): Picture | null {
   }
 }
 
-type RawJob = Record<string, unknown> & { picture?: RawPicture; body?: PortableTextBlock[] | null }
+type RawBlock = Record<string, unknown> & { _type?: string; _key?: string }
+
+/**
+ * Turns the picture blocks of a details body into plain data:
+ * `{ _type: 'picture', picture, caption }` and `{ _type: 'picturePair', left, right, caption }`.
+ * A picture whose file no longer exists is dropped, and so is a pair with neither picture.
+ */
+function toBody(raw: RawBlock[] | null | undefined): PortableTextBlock[] | null {
+  const blocks = asArray(raw).flatMap((block): RawBlock[] => {
+    if (block._type === 'picture') {
+      const image = block.image as RawPicture
+      const picture = toPicture(image ? { ...image, alt: text(block.alt) ?? image.alt } : null)
+      return picture ? [{ _type: 'picture', _key: block._key, picture, caption: text(block.caption) }] : []
+    }
+    if (block._type === 'picturePair') {
+      const left = toPicture(block.left as RawPicture)
+      const right = toPicture(block.right as RawPicture)
+      return left || right
+        ? [{ _type: 'picturePair', _key: block._key, left, right, caption: text(block.caption) }]
+        : []
+    }
+    return [block]
+  })
+  return blocks.length > 0 ? (blocks as unknown as PortableTextBlock[]) : null
+}
+
+type RawJob = Record<string, unknown> & { picture?: RawPicture; body?: RawBlock[] | null }
 
 function toJob(raw: RawJob): Job {
   return {
@@ -196,7 +225,7 @@ export const getJobDetails = cache(
         : null
     }
     const raw = await read<RawJob | null>(JOB_DETAILS_QUERY, { slug }, tagsFor('job'), draft)
-    return raw ? { job: toJob(raw), body: raw.body ?? null } : null
+    return raw ? { job: toJob(raw), body: toBody(raw.body) } : null
   },
 )
 
@@ -216,6 +245,6 @@ export const getProjectDetails = cache(
       tagsFor('project'),
       draft,
     )
-    return raw ? { project: toProject(raw), body: raw.body ?? null } : null
+    return raw ? { project: toProject(raw), body: toBody(raw.body) } : null
   },
 )

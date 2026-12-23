@@ -12,7 +12,7 @@ Written 22 December 2026, when the work moved to a new computer.
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
 | Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
-| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. Done on branch `foundation`: Task 1 (Studio at `/studio`), Task 3 (dates), the code of Task 2 (draft check, noindex, image settings) and Task 5 (all fields). Sanity project `hvobw0bj` and the Vercel preview work. Task 2 and 4 to 9 still have steps open |
+| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. Done on branch `foundation`: Task 1 (Studio at `/studio`), Task 3 (dates), the code of Task 2 (draft check, noindex, image settings) and Task 5 (all fields). Sanity project `hvobw0bj` and the Vercel preview work. Task 6 data layer, webhook and draft preview are in, and Task 8 (the scroll, shareable links and browser suite, 34 passing browser tests) is built unstyled. Task 2, 4, 7 and 9 still have steps open |
 
 **Next action:** Justin tries the Studio fields by hand (create a job and a project, try a bad link, an SVG and an 11 MB picture, save a draft, run `npm run check:dataset`), then Task 6 (needs `SANITY_API_READ_TOKEN` and `SANITY_WEBHOOK_SECRET` in Vercel and `.env.local`) and Task 4 (backups; needs `age` and a backup token).
 

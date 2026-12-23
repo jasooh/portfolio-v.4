@@ -1,0 +1,53 @@
+/* Only what is needed to make the unstyled site usable. Plan 2 does all the styling. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+pre {
+  overflow: auto;
+  max-width: 100%;
+}
+main > section,
+header {
+  padding: 4rem 1rem;
+}
+header {
+  padding-block: 1rem;
+}
+nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+:focus-visible {
+  outline: 3px solid #1a56db;
+  outline-offset: 2px;
+}
+.details,
+.not-found {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  padding: 1rem;
+  background: #fff;
+  color: #000;
+}
+.details nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+}

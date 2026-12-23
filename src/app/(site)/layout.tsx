@@ -1,14 +1,57 @@
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
+import { getJobs, getMore, getProjects, getSite } from '@/lib/content'
+import { Contact, hasContact } from '@/sections/Contact'
+import { Menu, type MenuLink } from '@/sections/Menu'
+import { More } from '@/sections/More'
+import { Name } from '@/sections/Name'
+import { Projects } from '@/sections/Projects'
+import { Scroll } from '@/sections/Scroll'
+import { Work } from '@/sections/Work'
+import './globals.css'
 
-export const metadata = {
-  title: 'Justin Abuyuan',
+// The "currently" line and future jobs change with the calendar, so rebuild every six hours.
+export const revalidate = 21600
+
+export async function generateMetadata(): Promise<Metadata> {
+  const site = await getSite()
+  const title = site.searchTitle || site.name || 'Portfolio'
+  return {
+    title: { default: title, template: `%s | ${site.name || title}` },
+    description: site.searchDescription || undefined,
+  }
 }
 
-export default function SiteLayout({ children }: { children: ReactNode }) {
+export default async function SiteLayout({ children }: { children: ReactNode }) {
+  const [site, jobs, projects, more] = await Promise.all([
+    getSite(),
+    getJobs(),
+    getProjects(),
+    getMore(),
+  ])
+  const hasMore = Boolean(more.blurb || more.stats.length > 0 || more.stack.length > 0)
+
+  // A section with nothing to show also loses its menu link.
+  const links: MenuLink[] = [
+    ...(jobs.length > 0 ? [{ href: '/#work', label: 'Work' }] : []),
+    ...(projects.length > 0 ? [{ href: '/#projects', label: 'Projects' }] : []),
+    ...(hasContact(site) ? [{ href: '/#contact', label: 'Contact' }] : []),
+    ...(site.hasResume ? [{ href: '/resume.pdf', label: 'Resume' }] : []),
+  ]
+
   return (
     <html lang="en">
       <body>
-        <main>{children}</main>
+        <Scroll details={children}>
+          <Menu links={links} />
+          <main>
+            <Name site={site} />
+            <Work jobs={jobs} />
+            <Projects projects={projects} />
+            {hasMore && <More more={more} />}
+            <Contact site={site} />
+          </main>
+        </Scroll>
       </body>
     </html>
   )

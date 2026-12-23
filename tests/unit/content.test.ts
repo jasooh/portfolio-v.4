@@ -180,6 +180,30 @@ describe('details', () => {
     expect(found?.body).toHaveLength(1)
   })
 
+  it('turns pictures in details into plain data and drops ones whose file is gone', async () => {
+    state.docs = [
+      job({
+        body: [
+          { _type: 'block', _key: 'k', children: [] },
+          { _type: 'picture', _key: 'p1', alt: 'Seen', image: { asset } },
+          { _type: 'picture', _key: 'p2', alt: 'Gone', image: { asset: null } },
+          { _type: 'picturePair', _key: 'p3', left: { alt: 'L', asset: null }, right: { alt: 'R', asset: null } },
+          { _type: 'picturePair', _key: 'p4', left: { alt: 'L', asset }, right: { alt: 'R', asset: null } },
+        ],
+      }),
+    ]
+    const body = (await content.getJobDetails('a', false))?.body as unknown as { _key: string; picture: object; left: object; right: object | null }[]
+    expect(body.map((b) => b._key)).toEqual(['k', 'p1', 'p4'])
+    expect(body[1].picture).toMatchObject({ alt: 'Seen', width: 800, height: 600 })
+    expect(body[2].left).toMatchObject({ alt: 'L' })
+    expect(body[2].right).toBeNull()
+  })
+
+  it('returns body null when every block was a missing picture', async () => {
+    state.docs = [job({ body: [{ _type: 'picture', _key: 'p', image: { asset: null } }] })]
+    expect((await content.getJobDetails('a', false))?.body).toBeNull()
+  })
+
   it('returns body null when there are no details', async () => {
     state.docs = [job({ body: null })]
     expect((await content.getJobDetails('a', false))?.body).toBeNull()
