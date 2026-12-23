@@ -12,9 +12,9 @@ Written 22 December 2026, when the work moved to a new computer.
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Written. Justin hasn't commented on it yet |
 | Build plans 2 (look) and 3 (services and launch) | Not written, on purpose. Each is written when the one before it is finished |
-| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. Task 1 is done: Payload is removed and the Sanity Studio loads at `/studio` (with a placeholder project id until Task 2) |
+| Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Architecture and plan 1 are rewritten. Done on branch `foundation`: Task 1 (Studio at `/studio`), Task 3 (dates), the code of Task 2 (draft check, noindex, image settings) and Task 5 (all fields). Sanity project `hvobw0bj` and the Vercel preview work. Task 2 and 4 to 9 still have steps open |
 
-**Next action:** Task 2 of `docs/superpowers/plans/2026-12-22-portfolio-1-foundation.md` (private preview link, uploads). It needs Justin's Sanity and Vercel accounts.
+**Next action:** Justin tries the Studio fields by hand (create a job and a project, try a bad link, an SVG and an 11 MB picture, save a draft, run `npm run check:dataset`), then Task 6 (needs `SANITY_API_READ_TOKEN` and `SANITY_WEBHOOK_SECRET` in Vercel and `.env.local`) and Task 4 (backups; needs `age` and a backup token).
 
 ## Setting up the new computer
 
@@ -45,10 +45,10 @@ To see the mockup, run `python -m http.server 4173` inside `reference/mockup/` a
 The plan has the full steps and tests.
 
 - [x] **Task 1.** Remove Payload, add the Sanity Studio at `/studio`, with upload rules (the Payload version of Task 1 was built and reviewed, then replaced)
-- [ ] **Task 2.** Private preview link, with uploads working. Needs Justin's Sanity and Vercel accounts
-- [ ] **Task 3.** Dates, job order and the "currently" line
+- [ ] **Task 2.** Private preview link, with uploads working. Code done and the preview works with noindex. Open: upload checks by hand (needs the Task 5 fields), `check:dataset` with a real draft
+- [x] **Task 3.** Dates, job order and the "currently" line
 - [ ] **Task 4.** Encrypted backups, with one real restore
-- [ ] **Task 5.** Every field Justin can edit
+- [x] **Task 5.** Every field Justin can edit (Justin's hand check in `/studio` still to do)
 - [ ] **Task 6.** Site data, rebuild on publish, draft preview
 - [ ] **Task 7.** Content moved from the current site
 - [ ] **Task 8.** The scroll page and shareable links, unstyled
