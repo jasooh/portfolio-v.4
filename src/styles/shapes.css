@@ -130,7 +130,7 @@ h2 {
   }
   /* slant: wipes in left to right behind an edge leaning at the 11 degree angle. The edge is drawn in lengths (100vh tall) so its angle holds at any width; elements taller than a screen should use up or fade instead. */
   .js [data-reveal='slant'] {
-    --lean: calc(tan(var(--angle-slant)) * 100vh);
+    --lean: calc(var(--slant-tan) * 100vh);
     clip-path: polygon(0 0, calc(100% + var(--lean)) 0, 100% 100vh, 0 100vh);
   }
   .js [data-reveal='slant'][data-in='false'] {
@@ -158,6 +158,12 @@ h2 {
   text-transform: uppercase;
   letter-spacing: 0.012em;
   padding: 0.1em 0 0.06em;
+}
+/* Safari before 16 ignores clip (the 170vw rows would scroll the page sideways): hidden instead. A row holds only text, nothing sticky, so becoming a scroll box is harmless. In @supports because the minifier drops a plain fallback line. */
+@supports not (overflow-x: clip) {
+  .band {
+    overflow-x: hidden;
+  }
 }
 /* The grey outline drawn under the letters; a text-stroke utilities cannot say. */
 .band > span {
@@ -234,7 +240,7 @@ h2 {
 
 /* The stage geometry the panels share: --s is how far an 11 degree slant leans over half the stage's height (the mockup's 9.72svh), --sk leans a panel, --un stands its contents back up. */
 .js .work {
-  --s: calc(tan(var(--angle-slant)) * 50svh);
+  --s: calc(var(--slant-tan) * 50svh);
   --sk: skewX(calc(-1 * var(--angle-slant)));
   --un: skewX(var(--angle-slant));
   position: relative;
@@ -872,7 +878,7 @@ h2 {
 
 /* With scripts, every card is a slide: its content under a slanted top --d tall (the 11 degree slant across the full width) with a red edge --e, at every width (the first has no edge). Its address (/#projects-<slug>) scrolls past the edge to the content (a negative scroll margin). Nothing sticks here; see the sticky rule at the end. */
 .js .proj {
-  --d: calc(tan(var(--angle-slant)) * 100vw);
+  --d: calc(var(--slant-tan) * 100vw);
   --e: 14px;
   position: relative;
   top: 0;
@@ -927,7 +933,7 @@ h2 {
     grid-area: auto;
   }
   .js .proj-im {
-    --k: calc(var(--h) * tan(var(--angle-slant)));
+    --k: calc(var(--h) * var(--slant-tan));
     clip-path: polygon(var(--k) 0, 100% 0, 100% 100%, 0 100%);
   }
   .js .proj[data-flip] .proj-im {
@@ -1062,7 +1068,7 @@ html.sheet-open {
 
 /* The sheet, over the scroll and under the menu. --s: how far the 11 degree slant leans over half the screen; --l: the left column's inset. --fx, --fy, --fw, --fh, --fk: the outline it grows out of and shrinks into (Details sets them from the opening panel or slide; a point in the middle of the screen by default), turned into the polygon --from. */
 .sheet {
-  --s: calc(tan(var(--angle-slant)) * 50svh);
+  --s: calc(var(--slant-tan) * 50svh);
   --sk: skewX(calc(-1 * var(--angle-slant)));
   --un: skewX(var(--angle-slant));
   --io: cubic-bezier(0.65, 0, 0.2, 1);
@@ -1200,7 +1206,7 @@ html.sheet-open {
   padding: 15svh 150px 16svh var(--l);
   min-height: calc(100% + 1px);
   align-items: start;
-  /* The leaning name's box (not its words) can reach past the screen's edge; clip, so the sheet never scrolls sideways. Clip makes no scroll box, so the side still sticks. */
+  /* The leaning name's box (not its words) can reach past the screen's edge; clip, so the sheet never scrolls sideways. Clip makes no scroll box, so the side still sticks. No hidden fallback here on purpose: hidden would make this a scroll box and stop .sheet-side sticking (in Safari before 16 the sheet's scroller, .sheet-page, still hides anything past the edge, so nothing scrolls sideways there either). */
   overflow-x: clip;
 }
 .sheet-side {

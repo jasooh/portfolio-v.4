@@ -31,6 +31,8 @@
   /* The two angles the shapes lean at: the slant of every slanted block, and how far the big name tilts as it scrolls. */
   --angle-slant: 11deg;
   --angle-sweep: 24deg;
+  /* tan(11deg) as a plain number (Math.tan(11 * Math.PI / 180) = 0.194380..., to 5 places): how far the slant leans per unit of height. Written out because CSS tan() needs Chrome 111, Safari 15.4 or Firefox 108; older browsers (older Samsung Internet) would drop every length built on it. Change with --angle-slant (tests/unit/css.test.ts checks they agree). */
+  --slant-tan: 0.19438;
 }
 
 /* The work panels' numbers (panels.ts panelLayout), registered so they animate: panels then slide by transform and clip-path, never by layout. --sum and --sump are set on the section and read by the panels. --o: how far a picture has opened, 0 to 1. */
@@ -79,6 +81,12 @@
     overflow-wrap: anywhere;
     text-transform: lowercase;
     font-synthesis: style;
+  }
+  /* Safari before 16 ignores clip: hidden instead. The body's overflow passes to the page itself (the viewport, already the scroller), so this breaks no sticky element. In @supports because the minifier drops a plain fallback line written before clip. */
+  @supports not (overflow-x: clip) {
+    body {
+      overflow-x: hidden;
+    }
   }
   /* Tailwind's reset strips these; the browser's own look stays until a section styles them. */
   a {
