@@ -48,7 +48,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <body>
         <Scroll details={children}>
           <Menu name={site.name} links={links} />
-          <main className="[&>section]:px-pad [&>section]:py-16 [&>section#top]:pt-[110px]">
+          {/* The name (#top) fills the screen edge to edge and sets its own spacing. */}
+          <main className="[&>section:not(#top)]:px-pad [&>section:not(#top)]:py-16">
             <Name site={site} />
             <Work jobs={jobs} />
             <Projects projects={projects} />

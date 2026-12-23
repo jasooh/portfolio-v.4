@@ -21,3 +21,71 @@ h2 {
   background: linear-gradient(90deg, var(--color-rule) 1px, transparent 1px) -1px 0 / calc(100% / 7) 100%,
     var(--color-paper);
 }
+
+/* The name's two lines part sideways and lean as the hero scrolls away; NameEnhancer sets --p from 0 to 1 (never with reduced motion). */
+.name-left {
+  transform: translateX(calc(var(--p, 0) * -60vw)) skewX(calc(var(--p, 0) * -1 * var(--angle-sweep)));
+}
+.name-right {
+  transform: translateX(calc(var(--p, 0) * 60vw)) skewX(calc(var(--p, 0) * -1 * var(--angle-sweep)));
+}
+
+/* The slanted red caret after the phrase, blinking in hard steps: a keyframe animation utilities cannot hold. */
+.caret {
+  display: inline-block;
+  width: 0.13em;
+  height: 0.82em;
+  margin-left: 0.2em;
+  background: var(--color-accent);
+  transform: skewX(calc(-1 * var(--angle-slant)));
+  vertical-align: -0.06em;
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* The entrance strip: a slanted black band with a red edge, moved across the hero by --sx. Shown only while NameEnhancer sets data-hero="intro". */
+.strip {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  width: 21vw;
+  overflow: hidden;
+  background: #000;
+  color: var(--color-paper);
+  transform-origin: 0 50%;
+  transform: translateX(var(--sx, 50vw)) skewX(calc(-1 * var(--angle-slant)));
+  border-left: 10px solid var(--color-accent);
+}
+[data-hero='intro'] .strip {
+  display: block;
+}
+/* Inside the strip: undoes its slant and movement, so the copy of the name lines up with the page behind (--hw is the hero's width). */
+.strip-inner {
+  position: absolute;
+  inset-block: 0;
+  left: -10px;
+  width: var(--hw, 100vw);
+  transform-origin: 0 50%;
+  transform: skewX(var(--angle-slant)) translateX(calc(var(--sx, 50vw) * -1));
+}
+/* The copy of the name sits a little off, like a misprint; the phrase is pure white there. */
+.strip-inner [data-name] {
+  translate: -0.35vw 1.8vw;
+}
+.strip-inner [data-say] {
+  color: #fff;
+}
+@media (max-width: 800px) {
+  .strip {
+    width: 34vw;
+  }
+  .strip-inner [data-name] {
+    translate: -0.6vw 3vw;
+  }
+}

@@ -5,9 +5,23 @@ test('axe finds no problems on /, a job, a project and the 404 page', async ({ p
   for (const path of ['/', '/work/acme', '/projects/first-project', '/work/nope', '/nope']) {
     await page.goto(path)
     await expect(page.getByRole('heading').first()).toBeVisible()
-    const results = await new AxeBuilder({ page }).analyze()
+    // axe ignores mix-blend-mode, so it would read the menu's white links as white on paper. On screen
+    // they are drawn with difference blending (near-black on paper, white on black; look.spec checks
+    // the blend), so the menu gets every rule except colour contrast.
+    const page1 = await new AxeBuilder({ page }).exclude('body header').analyze()
+    // Some pages (the 404) have no menu.
+    const menu = (await page.locator('body header').count())
+      ? (
+          await new AxeBuilder({ page })
+            .include('body header')
+            .disableRules(['color-contrast'])
+            .analyze()
+        ).violations
+      : []
     expect(
-      results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`),
+      [...page1.violations, ...menu].map(
+        (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
+      ),
       path,
     ).toEqual([])
   }
