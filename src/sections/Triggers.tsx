@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
-import { canFlip, clampDelay, clampThreshold, dropFromGroups, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
+import { canFlip, clampDelay, clampThreshold, dropFromGroups, emitScrub, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
 
 type Reveal = { applied: boolean; want: boolean; at: number; ms: number; timer?: number; delayTimer?: number }
 
@@ -36,11 +36,17 @@ export function Triggers() {
       const r = target.getBoundingClientRect()
       const p = String(progressOf(r, innerHeight))
       const pin = String(pinnedProgressOf(r, innerHeight))
+      let sticky = false
       for (const el of scrubs.get(target) ?? []) {
         el.style.setProperty('--p', p)
-        if (el.dataset.scrub === 'sticky') el.style.setProperty('--pin', pin)
+        if (el.dataset.scrub === 'sticky') {
+          el.style.setProperty('--pin', pin)
+          sticky = true
+        }
         el.style.setProperty('--v', visible.has(target) ? String(v) : '0')
       }
+      // The same number for code that subscribed with subscribeScrub (see triggers.ts).
+      emitScrub(target, Number(sticky ? pin : p), visible.has(target))
     }
     // One frame per scroll event; keeps going by itself until the speed has settled to 0.
     const tick = () => {

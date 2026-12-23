@@ -89,7 +89,8 @@ test('arrow keys inside a code block or a text selection do not switch items', a
   await page.keyboard.press('ArrowRight')
   await expect(page).toHaveURL(/\/work\/acme$/)
 
-  await page.getByRole('heading', { name: 'Acme Corp' }).focus()
+  // The work panel behind (inert) has its own 'Acme Corp' heading now; this is the dialog's.
+  await dialog(page).getByRole('heading', { name: 'Acme Corp' }).focus()
   await page.evaluate(() => {
     const paragraph = document.querySelector('[role="dialog"] p')!
     window.getSelection()!.selectAllChildren(paragraph)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canFlip, clampDelay, clampThreshold, dropFromGroups, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
+import { canFlip, clampDelay, clampThreshold, dropFromGroups, emitScrub, nextIn, nextVelocity, pinnedProgressOf, progressOf, scrubSubscribers, subscribeScrub } from '@/lib/triggers'
 
 describe('clampThreshold', () => {
   it('keeps a good value, clamps to 0..1, and falls back to 0.3', () => {
@@ -108,5 +108,101 @@ describe('dropFromGroups', () => {
     const groups = new Map<string, object[]>([['s', [{}]]])
     expect(dropFromGroups(groups, {})).toEqual([])
     expect(groups.size).toBe(1)
+  })
+})
+
+describe('subscribeScrub', () => {
+  // Elements are only used as keys, so plain objects stand in for them.
+  const el = () => ({}) as Element
+
+  it('passes progress to the subscriber while the element is on screen', () => {
+    const target = el()
+    const seen: [number, boolean][] = []
+    const stop = subscribeScrub(target, (p, v) => seen.push([p, v]))
+    emitScrub(target, 0.25, true)
+    emitScrub(target, 0.5, true)
+    expect(seen).toEqual([
+      [0.25, true],
+      [0.5, true],
+    ])
+    stop()
+  })
+
+  it('says once when the element leaves the screen, then stays quiet until it is back', () => {
+    const target = el()
+    const seen: [number, boolean][] = []
+    const stop = subscribeScrub(target, (p, v) => seen.push([p, v]))
+    emitScrub(target, 0.9, true)
+    emitScrub(target, 1, false)
+    emitScrub(target, 1, false)
+    emitScrub(target, 0, false)
+    expect(seen).toEqual([
+      [0.9, true],
+      [1, false],
+    ])
+    emitScrub(target, 0.1, true)
+    expect(seen.at(-1)).toEqual([0.1, true])
+    stop()
+  })
+
+  it('is never called for an element that has not been on screen', () => {
+    const target = el()
+    let calls = 0
+    const stop = subscribeScrub(target, () => calls++)
+    emitScrub(target, 0, false)
+    expect(calls).toBe(0)
+    stop()
+  })
+
+  it('hands a late subscriber the latest value at once if the element is on screen', () => {
+    const shown = el()
+    const hidden = el()
+    emitScrub(shown, 0.4, true)
+    emitScrub(hidden, 0.4, true)
+    emitScrub(hidden, 0.4, false)
+    const seen: number[] = []
+    const a = subscribeScrub(shown, (p) => seen.push(p))
+    const b = subscribeScrub(hidden, (p) => seen.push(-p))
+    expect(seen).toEqual([0.4])
+    a()
+    b()
+  })
+
+  it('stops calling after unsubscribe and forgets the element when nobody listens', () => {
+    const target = el()
+    let calls = 0
+    const stop = subscribeScrub(target, () => calls++)
+    expect(scrubSubscribers(target)).toBe(1)
+    stop()
+    stop()
+    emitScrub(target, 0.3, true)
+    expect(calls).toBe(0)
+    expect(scrubSubscribers(target)).toBe(0)
+  })
+
+  it('survives React strict mode: subscribe, unsubscribe, subscribe gives one call per update', () => {
+    const target = el()
+    let calls = 0
+    const cb = () => calls++
+    subscribeScrub(target, cb)()
+    const stop = subscribeScrub(target, cb)
+    emitScrub(target, 0.6, true)
+    expect(calls).toBe(1)
+    expect(scrubSubscribers(target)).toBe(1)
+    stop()
+  })
+
+  it('serves several subscribers, and one leaving inside its callback does not skip the others', () => {
+    const target = el()
+    const seen: string[] = []
+    const stopA: () => void = subscribeScrub(target, () => {
+      seen.push('a')
+      stopA()
+    })
+    const stopB = subscribeScrub(target, () => seen.push('b'))
+    emitScrub(target, 0.2, true)
+    emitScrub(target, 0.3, true)
+    expect(seen).toEqual(['a', 'b', 'b'])
+    stopB()
   })
 })

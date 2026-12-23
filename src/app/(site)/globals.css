@@ -5,6 +5,8 @@
 /* Phones are 800px and narrower: use max-[800px]:. Reduced motion: use motion-reduce:. No dark: variant. */
 /* js: styles only apply once the inline script in the layout has put .js on <html>. */
 @custom-variant js (&:where(.js *, .js));
+/* nojs: the plain form, before or without scripts' class (no JavaScript). Lets a section style its plain list without fighting the enhanced layout in shapes.css. */
+@custom-variant nojs (&:where(html:not(.js) *));
 /* moving: scripts run, on a screen, and the visitor allows motion. Pinned and scrubbed shapes (the bands) only take their moving form here; otherwise they stay plain. */
 @custom-variant moving {
   @media screen and (prefers-reduced-motion: no-preference) {
@@ -29,6 +31,43 @@
   /* The two angles the shapes lean at: the slant of every slanted block, and how far the big name tilts as it scrolls. */
   --angle-slant: 11deg;
   --angle-sweep: 24deg;
+}
+
+/* The work panels' numbers (panels.ts panelLayout), registered so they animate: panels then slide by transform and clip-path, never by layout. --sum and --sump are set on the section and read by the panels. --o: how far a picture has opened, 0 to 1. */
+@property --g {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --b {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --gp {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+@property --bp {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --sum {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --sump {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --o {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
 }
 
 @layer base {

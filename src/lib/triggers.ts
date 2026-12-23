@@ -51,3 +51,48 @@ export function dropFromGroups<K, V>(groups: Map<K, V[]>, item: V): K[] {
   for (const key of emptied) groups.delete(key)
   return emptied
 }
+
+/**
+ * Progress for code that needs it as a number, not only as a CSS variable (the work panels pick the
+ * open one from it). Triggers, the one scroll watcher, calls `emitScrub` for every element it tracks;
+ * nothing here listens to the scroll itself. `p` is the pinned progress (--pin) for a .stage tracked
+ * through a data-scrub="sticky" child, otherwise --p. Never called under reduced motion (Triggers
+ * tracks no scrubs then).
+ */
+export type ScrubListener = (p: number, visible: boolean) => void
+
+const scrubListeners = new Map<Element, Set<ScrubListener>>()
+const scrubLatest = new WeakMap<Element, { p: number; visible: boolean }>()
+
+/**
+ * Calls `cb` with the progress of `el` on every update while it is on screen, and once more (with
+ * `visible` false) when it leaves. A subscriber that joins while `el` is on screen gets the latest
+ * value at once. Returns the unsubscribe function (safe to call twice, strict-mode safe).
+ */
+export function subscribeScrub(el: Element, cb: ScrubListener): () => void {
+  let set = scrubListeners.get(el)
+  if (!set) scrubListeners.set(el, (set = new Set()))
+  set.add(cb)
+  const last = scrubLatest.get(el)
+  if (last?.visible) cb(last.p, true)
+  return () => {
+    const s = scrubListeners.get(el)
+    if (!s) return
+    s.delete(cb)
+    if (s.size === 0) scrubListeners.delete(el)
+  }
+}
+
+/** For Triggers only: the latest progress of `el`. Quiet while `el` stays off screen. */
+export function emitScrub(el: Element, p: number, visible: boolean): void {
+  const was = scrubLatest.get(el)
+  scrubLatest.set(el, { p, visible })
+  if (!visible && !was?.visible) return
+  const set = scrubListeners.get(el)
+  if (set) for (const cb of [...set]) cb(p, visible)
+}
+
+/** How many subscribers `el` has (for tests). */
+export function scrubSubscribers(el: Element): number {
+  return scrubListeners.get(el)?.size ?? 0
+}

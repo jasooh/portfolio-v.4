@@ -219,3 +219,477 @@ h2 {
     }
   }
 }
+
+/* ---- Work (Work.tsx, mockup .work, lines 54 to 115 and 259 to 288): with scripts, the job list becomes slanted panels in a pinned stage. Without scripts none of this applies and it stays a plain list. ---- */
+
+/* The stage geometry the panels share: --s is how far an 11 degree slant leans over half the stage's height (the mockup's 9.72svh), --sk leans a panel, --un stands its contents back up. */
+.js .work {
+  --s: calc(tan(var(--angle-slant)) * 50svh);
+  --sk: skewX(calc(-1 * var(--angle-slant)));
+  --un: skewX(var(--angle-slant));
+  position: relative;
+  height: 100svh;
+  transition:
+    --sum 0.7s var(--ease-out-expo),
+    --sump 0.7s var(--ease-out-expo);
+}
+/* The stage: one screen, clipped so the leaning panels never cause sideways scroll, and a size container so the panels can measure it (cqw, cqh). */
+.js .work-stage {
+  position: relative;
+  height: 100svh;
+  overflow: clip;
+  container-type: size;
+}
+/* Moving: the section grows by one share of scroll per job (62svh, 42svh above 6 jobs) and the stage sticks to the top while the scroll picks the open panel (WorkPanels). With reduced motion it stays one screen and panels open by button only. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .js .work {
+    height: calc(100svh + var(--n) * 62svh);
+  }
+  .js .work[data-many] {
+    height: calc(100svh + var(--n) * 42svh);
+  }
+  .js .work-stage {
+    position: sticky;
+    top: 0;
+  }
+}
+/* The two rows (backgrounds, and words above the tattoo) reach past both screen edges by --s, so the outer slants run off screen. */
+.js .work-row {
+  position: absolute;
+  inset: 0 calc(var(--s) * -1) 0;
+  margin: 0;
+}
+.js .work-list {
+  z-index: 2;
+}
+/* The tattoo's canvas, between the two rows. */
+.work-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* A panel. Every panel has the same layout box (the whole row) and never moves in layout: it is slid into place by transform and cut to its width by clip-path, like the mockup's flex row with 8px gaps where the first panel also has room for the off-screen slant. --k: its index; --g, --b: its share and the shares before it (panels.ts); --u: one share in px.
+   --w is its visible width and --x its offset; --wT is the open panel's final width, for words that must not reflow while it slides. --first is 1 for the first panel. */
+.js :is(.work-back, .work-item) {
+  --first: calc(1 - min(var(--k), 1));
+  --u: calc((100cqw - (var(--n) - 1) * 8px) / var(--sum));
+  --w: calc(var(--g) * var(--u) + var(--first) * var(--s) * 2);
+  --x: calc((1 - var(--first)) * var(--s) * 2 + var(--b) * var(--u) + var(--k) * 8px);
+  --wT: calc(var(--wide) * (100cqw - (var(--n) - 1) * 8px) / var(--sumT) + var(--first) * var(--s) * 2);
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(100cqw + var(--s) * 2);
+  overflow: hidden;
+  transform: translateX(var(--x)) var(--sk);
+  clip-path: inset(0 calc(100% - var(--w)) 0 0);
+  transition:
+    --g 0.7s var(--ease-out-expo),
+    --b 0.7s var(--ease-out-expo),
+    --gp 0.7s var(--ease-out-expo),
+    --bp 0.7s var(--ease-out-expo),
+    background-color 0.25s;
+}
+.js .work-back {
+  background: #121315;
+}
+.js .work-back:nth-child(even) {
+  background: #1b1d20;
+}
+.js .work-back[data-hot]:not([data-on]) {
+  background: #2a2d31;
+}
+/* The open panel: paper with a red edge (none on the first panel, whose edge is off screen). */
+.js .work-back[data-on] {
+  background: var(--color-paper);
+  box-shadow: inset 10px 0 var(--color-accent);
+}
+.js .work-back:first-child[data-on] {
+  box-shadow: none;
+}
+/* The words' row keeps a 10px edge on every panel, so nothing inside moves when its panel opens. */
+.js .work-item {
+  --k-bg: #121315;
+  color: #eceef0;
+  border-left: 10px solid transparent;
+  /* Its own layer: otherwise the words leave marks behind over the moving tattoo. */
+  will-change: transform;
+}
+.js .work-item:nth-child(even) {
+  --k-bg: #1b1d20;
+}
+.js .work-item:hover {
+  --k-bg: #2a2d31;
+}
+.js .work-item[data-on] {
+  --k-bg: var(--color-paper);
+  color: #000;
+}
+/* The words get a thick outline in the panel's own colour under the letters (paint-order), a gap left in the ink. */
+.js :is(.work-side, .work-yr, .work-full h3, .work-full p) {
+  -webkit-text-stroke: var(--kw, 12px) var(--k-bg);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.js :is(.work-yr, .work-full p) {
+  --kw: 8px;
+}
+
+/* A closed panel's button covers its visible part; its focus ring sits just inside the slanted edges. The open panel's button stays for screen readers and Tab, but the pointer goes through it. */
+.js .work-hit {
+  position: absolute;
+  top: 0;
+  left: -10px;
+  width: var(--w);
+  height: 100%;
+  z-index: 1;
+}
+.js .work-hit:focus-visible {
+  outline-offset: -6px;
+}
+.js [data-on] > .work-hit {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* A closed panel's name, written up the panel (vertical writing, turned 191 degrees to lean with it), and its years at the foot, centred by transform (--cx nudges the first and last). A long name ends in an ellipsis before the top of the screen. */
+.js .work-tag {
+  --cx: 0px;
+  position: absolute;
+  left: 0;
+  bottom: 26px;
+  transform: translateX(calc(var(--w) / 2 - 10px + var(--cx))) translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+  gap: 13svh;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+.js .work-item:first-child .work-tag {
+  --cx: calc(var(--s) * 0.9);
+}
+.js .work-item:last-child .work-tag {
+  --cx: calc(var(--s) * -0.12);
+}
+.js .work-side {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  transform: translateX(var(--nudge, 0px)) var(--un) rotate(191deg);
+  font-size: clamp(20px, 2.1vw, 34px);
+  max-inline-size: calc(87svh - 150px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-block: 6px;
+}
+.js .work-yr {
+  transform: translateX(var(--nudge, 0px)) var(--un);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+  color: #c3c7cd;
+  white-space: nowrap;
+}
+.js [data-on] > .work-tag {
+  visibility: hidden;
+}
+/* Above 6 jobs the far panels are narrow strips without words. */
+.js .work[data-many] .work-item[data-far] .work-tag {
+  opacity: 0;
+}
+/* The last panel's words, nudged clear of the screen edge when panels are narrow. */
+.js .work[data-many] .work-item:last-child .work-side {
+  --nudge: -11px;
+}
+.js .work[data-many] .work-item:last-child .work-yr {
+  --nudge: 4px;
+  font-size: 15px;
+}
+
+/* The open panel's words: name, role, summary and the "see details" link, stood upright and centred; they fade in once the panel has opened. */
+.js .work-full {
+  position: absolute;
+  left: clamp(48px, 6.5vw, 110px);
+  top: 53%;
+  width: min(45vw, 680px);
+  transform: translateY(-50%) var(--un);
+  opacity: 0;
+  visibility: hidden;
+  z-index: 2;
+}
+.js .work-item:first-child .work-full {
+  left: calc(var(--s) + var(--spacing-pad) + 14px);
+}
+.js .work-item:last-child .work-full {
+  width: 37vw;
+}
+/* With a picture at the side the words keep to the left of it. */
+.js .work-item:not([data-bare]) .work-full {
+  left: 4.6vw;
+  width: calc(var(--wT) - 25vw - 8vw);
+  max-width: 520px;
+}
+.js .work-item:first-child:not([data-bare]) .work-full {
+  left: calc(var(--s) + var(--spacing-pad) + 14px);
+  width: calc(var(--wT) - 25vw - var(--s) * 2 - 5vw);
+}
+.js [data-on] > .work-full {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s 0.18s;
+}
+.js .work-full h3 {
+  font-size: clamp(28px, 3.9vw, 66px);
+  text-wrap: balance;
+}
+.js .work-item:last-child .work-full h3 {
+  font-size: clamp(28px, 3.3vw, 56px);
+}
+.js .work-item:not([data-bare]) .work-full h3 {
+  font-size: clamp(24px, 2.7vw, 46px);
+}
+.js .work-date {
+  font-size: clamp(20px, 1.9vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+  margin: 22px 0 4px;
+}
+.js .work-role {
+  font-weight: 500;
+  margin: 20px 0 12px;
+  font-size: clamp(19px, 1.5vw, 23px);
+}
+.js .work-txt {
+  max-width: 46ch;
+  margin-bottom: 20px;
+  text-wrap: pretty;
+}
+/* "See details": red on a paper chip, so it reads over anything. */
+.js .work-go {
+  display: inline-block;
+  font-weight: 700;
+  color: #a90f27;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 2px;
+  padding: 8px 0;
+  background: var(--color-paper);
+  box-shadow: 0 0 0 4px var(--color-paper);
+}
+/* The dates at the foot of the open panel (wide screens; shown by js:min-[801px]:block), outlined in paper. */
+.js .work-odate {
+  position: absolute;
+  left: clamp(48px, 6.5vw, 110px);
+  bottom: 26px;
+  transform: var(--un);
+  transform-origin: 0 100%;
+  white-space: nowrap;
+  font-size: clamp(20px, 1.7vw, 27px);
+  font-weight: 600;
+  line-height: 1;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 2;
+  -webkit-text-stroke: 10px var(--color-paper);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+}
+.js .work-item:first-child .work-odate {
+  left: calc(var(--s) * 2 + var(--spacing-pad));
+}
+.js [data-on] > .work-odate {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.35s 0.18s;
+}
+
+/* The picture at the right of the open panel, --tw wide: opened by clip-path (--o, 0 to 1), black and white (Picture bw), with a dark top that keeps the menu readable and a black edge like the gap between panels. Placed by transform, so it never moves in layout. */
+.js .work-thumb {
+  --tw: 25vw;
+  position: absolute;
+  inset: 0 0 0 -10px;
+  clip-path: inset(0 calc(100% - var(--w)) 0 calc(var(--w) - var(--tw) * var(--o)));
+  visibility: hidden;
+  transition:
+    --o 0.45s var(--ease-out-expo),
+    visibility 0s 0.45s;
+}
+.js [data-on] > .work-thumb {
+  --o: 1;
+  visibility: visible;
+  transition: --o 0.6s 0.12s var(--ease-out-expo);
+}
+.js .work-pic {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: calc(var(--tw) + var(--s) * 2);
+  max-width: none;
+  transform: translateX(calc(var(--w) - var(--tw) - var(--s))) var(--un);
+  object-fit: cover;
+}
+.js .work-thumb::before,
+.js .work-thumb::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+}
+.js .work-thumb::after {
+  inset: 0 0 auto;
+  height: 130px;
+  background: linear-gradient(rgb(0 0 0 / 0.85) 25%, transparent);
+}
+.js .work-thumb::before {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 8px;
+  background: #000;
+  transform: translateX(calc(var(--w) - var(--tw)));
+}
+
+/* Phones: the panels stack top to bottom with the smaller 5 degree slant, the same way along the height: --gp, --bp give the shares (the open one 9, or 6 above 6 jobs), --h is the visible height, --y the offset, --hT the open panel's final height. */
+@media (max-width: 800px) {
+  .js .work {
+    --s: 0px;
+    --sk: skewY(-5deg);
+    --un: skewY(5deg);
+  }
+  .js .work-row {
+    inset: 46px 0 44px;
+  }
+  .js :is(.work-back, .work-item) {
+    --u: calc((100cqh - 90px - (var(--n) - 1) * 5px) / var(--sump));
+    --h: calc(var(--gp) * var(--u));
+    --y: calc(var(--bp) * var(--u) + var(--k) * 5px);
+    --hT: calc(var(--widep) * (100cqh - 90px - (var(--n) - 1) * 5px) / var(--sumpT));
+    inset: 0 0 auto;
+    width: auto;
+    height: calc(100cqh - 90px);
+    transform: translateY(var(--y)) var(--sk);
+    clip-path: inset(0 0 calc(100% - var(--h)) 0);
+  }
+  .js .work-back[data-on],
+  .js .work-back:first-child[data-on] {
+    box-shadow: inset 0 7px var(--color-accent);
+  }
+  .js .work-item {
+    border-left: 0;
+    border-top: 7px solid transparent;
+  }
+  .js .work-hit {
+    top: -7px;
+    left: 0;
+    width: 100%;
+    height: var(--h);
+  }
+  .js .work[data-many] .work-item[data-far] .work-tag {
+    opacity: 1;
+  }
+  .js .work-tag,
+  .js .work-item:is(:first-child, :last-child) .work-tag {
+    left: 18px;
+    right: 16px;
+    top: 0;
+    bottom: auto;
+    transform: translateY(calc(var(--h) / 2 - 7px)) translateY(-50%) var(--un);
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .js .work-side,
+  .js .work[data-many] .work-item:last-child .work-side {
+    writing-mode: horizontal-tb;
+    transform: none;
+    font-size: 16px;
+    max-inline-size: none;
+    min-width: 0;
+    padding-block: 0;
+  }
+  .js .work-yr,
+  .js .work[data-many] .work-item:last-child .work-yr {
+    transform: none;
+    font-size: 16px;
+  }
+  /* Above 6 jobs the closed panels are too short for a level row (its ends would leave the slanted strip), so each word stands up around its own middle instead. */
+  .js .work[data-many] .work-tag,
+  .js .work[data-many] .work-item:is(:first-child, :last-child) .work-tag {
+    transform: translateY(calc(var(--h) / 2 - 7px)) translateY(-50%);
+  }
+  /* (:nth-child(n) matches every panel; it only lifts this above the last panel's rule.) */
+  .js .work[data-many] .work-item:nth-child(n) :is(.work-side, .work-yr) {
+    transform: var(--un);
+  }
+  .js .work-full,
+  .js .work-item:first-child .work-full,
+  .js .work-item:last-child .work-full,
+  .js .work-item:not([data-bare]) .work-full,
+  .js .work-item:first-child:not([data-bare]) .work-full {
+    left: 18px;
+    width: calc(100cqw - 36px);
+    max-width: none;
+    top: calc(var(--hT) * 0.56 - 7px);
+  }
+  /* Under a picture the words sit at the foot of the panel. */
+  .js .work-item:not([data-bare]) .work-full,
+  .js .work-item:first-child:not([data-bare]) .work-full {
+    top: auto;
+    bottom: calc(100% - var(--hT) + 7px + 16px);
+    transform: var(--un);
+  }
+  .js .work-full h3,
+  .js .work-item:last-child .work-full h3,
+  .js .work-item:not([data-bare]) .work-full h3 {
+    font-size: 24px;
+  }
+  .js .work-date {
+    font-size: 20px;
+    margin: 10px 0 0;
+  }
+  .js .work-role {
+    margin: 0 0 6px;
+    font-size: inherit;
+  }
+  .js .work-txt {
+    margin-bottom: 6px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .js .work[data-many] .work-item:not([data-bare]) .work-txt {
+    display: none;
+  }
+  .js .work-thumb {
+    --th: clamp(84px, 19svh, 160px);
+    inset: 0;
+    clip-path: inset(0 0 calc(100% - var(--th) * var(--o)) 0);
+  }
+  .js .work[data-many] .work-thumb {
+    --th: 62px;
+  }
+  .js .work-pic {
+    top: -18px;
+    width: 100%;
+    height: calc(var(--th) + 36px);
+    transform: var(--un);
+  }
+  .js .work-thumb::after {
+    display: none;
+  }
+  .js .work-thumb::before {
+    top: calc(var(--th) - 5px);
+    bottom: auto;
+    width: 100%;
+    height: 5px;
+    transform: none;
+  }
+}
+
+/* Reduced motion: panels switch at once. */
+@media (prefers-reduced-motion: reduce) {
+  .js :is(.work, .work-back, .work-item, .work-tag, .work-full, .work-odate, .work-thumb) {
+    transition: none;
+  }
+}

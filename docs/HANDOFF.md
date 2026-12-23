@@ -11,7 +11,7 @@ Written 22 December 2026, when the work moved to a new computer.
 | Mockup of the whole site | Finished, all style choices locked in |
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Code built and merged to `main`; hand steps still open (below) |
-| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance), Task 2b (shared scroll triggers) and Task 3 (bands and the wipe between sections) done. **Next: Task 4 (Work)** |
+| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance), Task 2b (shared scroll triggers), Task 3 (bands and the wipe between sections) and Task 4 (work panels and the tattoo) done. **Next: Task 5 (Projects)** |
 | Build plan 3 (services and launch) | Not written, on purpose. Written when plan 2 is finished |
 | Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Plan 1 code is built, reviewed and merged to `main` (Tasks 1 to 8, plus the code of Task 4). Open hand steps: Studio upload checks, seeding content, the backup workflows and one real restore, Justin's trial (Task 9). Sanity project `hvobw0bj`, Vercel preview and the publish webhook work |
 
@@ -23,8 +23,9 @@ Scrubbed = follows scroll position. Reveal = fires once past a threshold and run
 
 1. Reveal: `<div data-reveal="up">` (presets: `fade`, `up`, `left`, `right`, `slant`). Extras: `data-threshold="0.3"`, `data-delay="120"` (ms), `data-reveal-repeat` (plays out and in, never half-way), `style="--reveal-ms:900"` (duration, default 600). Styles can key on `data-[in=true]:`.
 2. Scrub: `<div data-scrub style={{ transform: 'translateX(calc(var(--p, 0) * 40vw))' }}>`. `--p` runs 0 to 1 while it crosses the screen. `--v` is the smoothed scroll speed (px per frame, signed, 0 at rest; only updated while on screen). Pinned effects: make the tall element `.stage` and put `data-scrub="sticky"` on its sticking child; `--p` then follows the `.stage`, and `--pin` runs 0 to 1 through the pinned part (top at the top edge to bottom at the bottom edge). See `Band.tsx`. Under reduced motion none of these are set, so always write `var(--p, 0)` (and `--pin`, `--v` the same way). For styles that should exist only when moving (scripts on, screen, motion allowed) use the `moving:` variant.
-3. Rule: no per-section scroll listeners or observers. Use `data-reveal` or `data-scrub`. If a new effect needs more, extend `src/lib/triggers.ts` and its tests (`src/sections/Triggers.tsx` is the only code that watches the scroll).
-4. Animate only `transform`, `opacity`, `clip-path` and CSS variables, never width, height or top.
+3. Progress as a number in code (not only as `--p`): `subscribeScrub(el, (p, visible) => ...)` from `src/lib/triggers.ts`, where `el` is a `data-scrub` element or a `.stage` with a `data-scrub="sticky"` child (then `p` is the pinned progress). Called on every update while on screen and once on leaving; never under reduced motion. Return value unsubscribes. `WorkPanels.tsx` uses it to pick the open panel.
+4. Rule: no per-section scroll listeners or observers. Use `data-reveal` or `data-scrub`. If a new effect needs more, extend `src/lib/triggers.ts` and its tests (`src/sections/Triggers.tsx` is the only code that watches the scroll).
+5. Animate only `transform`, `opacity`, `clip-path` and CSS variables, never width, height or top. Layout changes on scroll count as layout shift (the bands test checks it): the work panels slide by transform and clip-path driven by registered (`@property`) variables for this reason.
 
 ## Setting up the new computer
 
@@ -71,12 +72,15 @@ The plan has the full steps and tests.
 - [x] Task 2: name (the hero), phrase line, drawn lily, strip entrance
 - [x] Task 2b: shared scroll triggers
 - [x] Task 3: bands and the wipe between sections
+- [x] Task 4: work panels (slanted, newest open, scroll and buttons pick the open one, phone stack, tattoo on desktop). Test-only page `/__panels?n=…` (fixture builds only)
 - [ ] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
 - [ ] Phone and reduced motion versions, built together with each section
 - [ ] Test on a real iPhone at the end of each section. The mockup has never been on a real phone
 
 ### Watch items
 
+- Home page JavaScript: 186.7 KB gzip after Task 4 (target 170 KB; it was 185 KB before Task 4, which added 1.4 KB; the 1.8 KB tattoo loads later, desktop only). Find savings before launch.
+- Work panels on a real iPhone: not checked yet (the stage is pinned with `position: sticky` and `svh` units).
 - Phone menu over the lily: on 375 px the hero's lily reaches the menu; today 2 letter pixels of "Work" sit on a grey glyph at about 2.4:1 (everything over paper is 9.5:1 or better). Fine now; recheck if the lily crop, menu or name changes (`tests/e2e/hero.spec.ts` logs the numbers).
 
 ### Plan 3: services and launch (build steps 5 to 7)
