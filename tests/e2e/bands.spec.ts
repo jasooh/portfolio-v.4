@@ -286,6 +286,19 @@ test.describe('layout shift while scrolling through a band', () => {
           }
         }
       }).observe({ type: 'layout-shift', buffered: true })
+      // Every width the red row on screen takes, sampled each frame, so the test can prove the axis moved.
+      const widths = new Set<number>()
+      ;(window as unknown as { widths: Set<number> }).widths = widths
+      const sample = () => {
+        const row = [...document.querySelectorAll('[data-band] .band-main')].find((r) => {
+          const b = r.getBoundingClientRect()
+          return b.bottom > 0 && b.top < innerHeight
+        })
+        const wd = row && /([\d.]+)\s*$/.exec(getComputedStyle(row).fontVariationSettings)
+        if (wd) (window as unknown as { widths: Set<number> }).widths.add(Number(wd[1]))
+        requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
     })
   })
 
@@ -299,6 +312,7 @@ test.describe('layout shift while scrolling through a band', () => {
       const w = window as unknown as { cls: number; shifts: string[] }
       w.cls = 0
       w.shifts = []
+      ;(window as unknown as { widths: Set<number> }).widths.clear()
     })
 
   test('a wheel scroll at normal speed, and the slowing down after it, shifts nothing', async ({
@@ -336,6 +350,10 @@ test.describe('layout shift while scrolling through a band', () => {
         .evaluate((el) => el.getBoundingClientRect().top)
       expect(top, `${sel} is still pinned on screen`).toBeLessThan(0)
       expect(top).toBeGreaterThan(-1.3 * vh)
+      // Not a pass by standing still: the red row really widened, through many widths, while scrolling.
+      const widths = await page.evaluate(() => [...(window as unknown as { widths: Set<number> }).widths])
+      expect(widths.filter((x) => x > 75).length, `band ${n} widths`).toBeGreaterThanOrEqual(10)
+      expect(Math.max(...widths), `band ${n} widest`).toBeGreaterThan(75)
       const t = await total(page)
       expect(t.cls, `band ${n}: ${JSON.stringify(t.sources)}`).toBeLessThan(0.1)
     }

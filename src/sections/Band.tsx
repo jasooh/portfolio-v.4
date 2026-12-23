@@ -18,7 +18,9 @@ const GAP = '\u2002'
  * .stage. Without scripts, with reduced motion or in print it is one plain red line.
  * The track is 230svh tall when moving; shapes.css (.js .band, --q) assumes 2.3 screens, so change both together.
  */
-export function Band({ text, direction }: Props) {
+export function Band({ text: raw, direction }: Props) {
+  // Trimmed so spaces around the name never widen the gap between the red row's repeats.
+  const text = raw.trim()
   return (
     <div
       aria-hidden="true"
