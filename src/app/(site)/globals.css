@@ -1,48 +1,20 @@
-/* Only what is needed to make the unstyled site usable. Plan 2 does all the styling. */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+@import '../../styles/base.css';
+@import '../../styles/menu.css';
+
+/* Plan 1 pieces that still stand; the sections get their own look in later tasks. */
+main > section {
+  padding: 4rem var(--pad);
 }
-body {
-  margin: 0;
-  font-family: system-ui, sans-serif;
-  overflow-wrap: anywhere;
-}
-img {
-  max-width: 100%;
-  height: auto;
-}
-pre {
-  overflow: auto;
-  max-width: 100%;
-}
-main > section,
-header {
-  padding: 4rem 1rem;
-}
-header {
-  padding-block: 1rem;
-}
-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-:focus-visible {
-  outline: 3px solid #1a56db;
-  outline-offset: 2px;
+main > section#top {
+  padding-top: 110px;
 }
 .details,
 .not-found {
   position: fixed;
   inset: 0;
   overflow: auto;
-  padding: 1rem;
-  background: #fff;
+  padding: 110px var(--pad) 90px;
+  background: var(--grid), var(--paper);
   color: #000;
 }
 .details nav {
@@ -50,4 +22,34 @@ nav ul {
   justify-content: space-between;
   gap: 1rem;
   margin-top: 2rem;
+}
+.not-found h1 {
+  font-size: clamp(76px, 13.4vw, 226px);
+  max-width: 8ch;
+  margin-bottom: 24px;
+}
+.not-found p {
+  max-width: 34em;
+}
+.mail {
+  display: inline-block;
+  margin: 34px 0 0 14px;
+  background: #000;
+  color: #fff;
+  text-decoration: none;
+  transform: var(--sk);
+  transition: background 0.18s;
+}
+.mail:hover {
+  background: var(--accent);
+}
+.mail span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+  transform: var(--un);
+  padding: 18px 32px;
+  font-size: clamp(18px, 1.9vw, 29px);
+  font-weight: 600;
 }

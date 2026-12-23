@@ -8,7 +8,7 @@ test('shows name, work, projects, more, contact in that order', async ({ page })
   expect(ids).toEqual(['top', 'work', 'projects', 'more', 'contact'])
   await expect(page.getByRole('heading', { level: 1, name: 'Test Person' })).toBeVisible()
   const menu = page.getByRole('navigation', { name: 'Main' })
-  await expect(menu.getByRole('link')).toHaveText(['Work', 'Projects', 'Contact', 'Resume'])
+  await expect(menu.locator('a')).toHaveText(['Work', 'Projects', 'Contact', 'Resume'])
 })
 
 test('resume is one click away from the top and the bottom of the page', async ({ page }) => {
@@ -32,7 +32,7 @@ test('hides a section and its menu link when it has no content', async ({ page }
   await expect(page.getByRole('link', { name: 'Projects' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Resume' })).toHaveCount(0)
   const menu = page.getByRole('navigation', { name: 'Main' })
-  await expect(menu.getByRole('link')).toHaveText(['Work', 'Contact'])
+  await expect(menu.locator('a')).toHaveText(['Work', 'Contact'])
 })
 
 test('copy email puts the address on the clipboard and says so', async ({ page, context }) => {

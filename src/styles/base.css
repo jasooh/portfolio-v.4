@@ -1,0 +1,89 @@
+:root {
+  --paper: #ecedef;
+  --rule: #cdd0d5;
+  --accent: #c8102e;
+  --on: #fff;
+  --tall: var(--f-tall), 'League Gothic', sans-serif;
+  --wide: var(--f-wide), 'Syncopate', sans-serif;
+  --body: var(--f-body), 'Host Grotesk', sans-serif;
+  --pad: clamp(16px, 2.4vw, 40px);
+  --grid: linear-gradient(90deg, var(--rule) 1px, transparent 1px) -1px 0 / calc(100% / 7) 100%;
+  --s: 9.72svh;
+  --sk: skewX(-11deg);
+  --un: skewX(11deg);
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  font: 400 17px/1.5 var(--body);
+  background: var(--paper);
+  color: #000;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+  text-transform: lowercase;
+  font-synthesis: style;
+}
+a {
+  color: inherit;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-transform: inherit;
+}
+img {
+  max-width: 100%;
+  height: auto;
+}
+pre {
+  overflow: auto;
+  max-width: 100%;
+}
+/* Emails, visible web addresses and code keep their own capitals. */
+pre,
+code,
+a[href^='mailto:'],
+.keep-case {
+  text-transform: none;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+h1,
+h2,
+h3 {
+  font: inherit;
+}
+.tall,
+h1,
+h2 {
+  font: 400 1em/0.88 var(--tall);
+  text-transform: uppercase;
+  letter-spacing: 0.012em;
+}
+.wide {
+  font: 700 1em/1.12 var(--wide);
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

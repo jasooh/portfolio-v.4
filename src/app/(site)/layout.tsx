@@ -8,6 +8,7 @@ import { Name } from '@/sections/Name'
 import { Projects } from '@/sections/Projects'
 import { Scroll } from '@/sections/Scroll'
 import { Work } from '@/sections/Work'
+import { fontVariables } from '../fonts'
 import './globals.css'
 
 // The "currently" line and future jobs change with the calendar, so rebuild every six hours.
@@ -40,10 +41,13 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   ]
 
   return (
-    <html lang="en">
+    <html lang="en" className={fontVariables}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
       <body>
         <Scroll details={children}>
-          <Menu links={links} />
+          <Menu name={site.name} links={links} />
           <main>
             <Name site={site} />
             <Work jobs={jobs} />
