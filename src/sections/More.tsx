@@ -19,7 +19,7 @@ export function More({ more }: { more: MoreData }) {
       )}
       {more.stack.map((group) => (
         <div key={group.group}>
-          <h3>{group.group}</h3>
+          <h3 className="tall">{group.group}</h3>
           <ul>
             {group.items.map((item) => (
               <li key={item}>{item}</li>

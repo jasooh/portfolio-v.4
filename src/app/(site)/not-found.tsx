@@ -14,7 +14,7 @@ export default function NotFound() {
       </p>
       <p className="max-w-[34em]">
         <Link
-          className="mt-[34px] ml-3.5 inline-block -skew-x-(--angle-slant) bg-black text-white no-underline transition-[background-color] duration-180 hover:bg-accent"
+          className="mt-[34px] ml-3.5 inline-block -skew-x-(--angle-slant) bg-black text-white no-underline transition-[background-color] duration-180 ease-out-expo hover:bg-accent"
           href="/"
         >
           <span className="flex skew-x-(--angle-slant) flex-wrap items-center gap-x-7 gap-y-1 px-8 py-4.5 text-[clamp(18px,1.9vw,29px)] font-semibold">

@@ -1,10 +1,9 @@
 /* Named classes for what utilities cannot say. Each one says why. Imported into the components layer by globals.css. */
 
-/* One name keeps the tall font's four settings together (a font shorthand with a line height); the mockup uses it on many elements. h1 to h3 look like this too, in capitals, done in CSS only. */
+/* One name keeps the tall font's four settings together (a font shorthand with a line height); the mockup uses it on many elements. h1 and h2 look like this too, in capitals, done in CSS only. h3 and h4 are styled where they are used (More: .tall; rich text: Task 8). */
 .tall,
 h1,
-h2,
-h3 {
+h2 {
   font: 400 1em/0.88 var(--font-tall);
   text-transform: uppercase;
   letter-spacing: 0.012em;
