@@ -1,5 +1,6 @@
 import { visionTool } from '@sanity/vision'
 import { defineConfig } from 'sanity'
+import { defineLocations, presentationTool } from 'sanity/presentation'
 import { structureTool } from 'sanity/structure'
 import { readEnv } from './src/sanity/env'
 import { schemaTypes } from './src/sanity/schema'
@@ -11,13 +12,36 @@ const { projectId, dataset } = readEnv({
   NEXT_PUBLIC_SANITY_DATASET: process.env.NEXT_PUBLIC_SANITY_DATASET,
 })
 
+// Where a job or project shows up on the site, so the Studio can open it in the preview.
+const locationFor = (type: 'job' | 'project', titleField: string, base: string) =>
+  defineLocations({
+    select: { title: titleField, slug: 'slug.current' },
+    resolve: (doc) => ({
+      locations: doc?.slug
+        ? [{ title: String(doc.title || 'Untitled'), href: `${base}/${doc.slug}` }]
+        : [],
+    }),
+  })
+
 export default defineConfig({
   name: 'default',
   title: 'Portfolio',
   projectId,
   dataset,
   basePath: '/studio',
-  plugins: [structureTool({ structure }), visionTool({ defaultApiVersion: '2026-12-22' })],
+  plugins: [
+    structureTool({ structure }),
+    presentationTool({
+      previewUrl: { initial: '/', previewMode: { enable: '/api/draft-mode/enable' } },
+      resolve: {
+        locations: {
+          job: locationFor('job', 'company', '/work'),
+          project: locationFor('project', 'name', '/projects'),
+        },
+      },
+    }),
+    visionTool({ defaultApiVersion: '2026-12-22' }),
+  ],
   schema: { types: schemaTypes },
   document: {
     newDocumentOptions: (prev) => withoutSingletons(prev),
