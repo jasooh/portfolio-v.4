@@ -7,6 +7,7 @@ import { More } from '@/sections/More'
 import { Name } from '@/sections/Name'
 import { Projects } from '@/sections/Projects'
 import { Scroll } from '@/sections/Scroll'
+import { Triggers } from '@/sections/Triggers'
 import { Work } from '@/sections/Work'
 import { fontVariables } from '../fonts'
 import './globals.css'
@@ -52,6 +53,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       </head>
       <body>
         <Scroll details={children}>
+          <Triggers />
           <Menu name={site.name} links={links} />
           {/* The name (#top) fills the screen edge to edge and sets its own spacing. */}
           <main className="[&>section:not(#top)]:px-pad [&>section:not(#top)]:py-16">

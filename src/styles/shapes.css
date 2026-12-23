@@ -102,3 +102,38 @@ h2 {
     visibility: visible;
   }
 }
+
+/* Scroll reveals (data-reveal, driven by Triggers). Hidden only while data-in is "false", and only on screens with motion allowed, so no JavaScript, reduced motion and print show everything. --reveal-ms sets how long one takes (default 600) and Triggers reads the same number to let it finish. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] {
+    --reveal-ms: 600;
+    --reveal-time: calc(var(--reveal-ms) * 1ms);
+    transition:
+      opacity var(--reveal-time) var(--ease-out-expo),
+      transform var(--reveal-time) var(--ease-out-expo),
+      clip-path var(--reveal-time) var(--ease-out-expo);
+  }
+  .js [data-reveal][data-in='false'] {
+    opacity: 0;
+  }
+  /* up: rises 24px into place. */
+  .js [data-reveal='up'][data-in='false'] {
+    transform: translateY(24px);
+  }
+  /* left: slides in from the left, 40px. */
+  .js [data-reveal='left'][data-in='false'] {
+    transform: translateX(-40px);
+  }
+  /* right: slides in from the right, 40px. */
+  .js [data-reveal='right'][data-in='false'] {
+    transform: translateX(40px);
+  }
+  /* slant: wipes in left to right behind an edge leaning at the 11 degree angle. The edge is drawn in lengths (100vh tall) so its angle holds at any width; elements taller than a screen should use up or fade instead. */
+  .js [data-reveal='slant'] {
+    --lean: calc(tan(var(--angle-slant)) * 100vh);
+    clip-path: polygon(0 0, calc(100% + var(--lean)) 0, 100% 100vh, 0 100vh);
+  }
+  .js [data-reveal='slant'][data-in='false'] {
+    clip-path: polygon(0 0, 0 0, calc(var(--lean) * -1) 100vh, 0 100vh);
+  }
+}
