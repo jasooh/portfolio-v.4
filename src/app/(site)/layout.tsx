@@ -36,7 +36,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const links: MenuLink[] = [
     ...(jobs.length > 0 ? [{ href: '/#work', label: 'Work' }] : []),
     ...(projects.length > 0 ? [{ href: '/#projects', label: 'Projects' }] : []),
-    ...(hasContact(site) ? [{ href: '/#contact', label: 'Contact' }] : []),
+    ...(hasContact(site) ? [{ href: '/#contact', label: 'Contact', phoneHidden: true }] : []),
     ...(site.hasResume ? [{ href: '/resume.pdf', label: 'Resume' }] : []),
   ]
 
@@ -48,7 +48,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
       <body>
         <Scroll details={children}>
           <Menu name={site.name} links={links} />
-          <main>
+          <main className="[&>section]:px-pad [&>section]:py-16 [&>section#top]:pt-[110px]">
             <Name site={site} />
             <Work jobs={jobs} />
             <Projects projects={projects} />

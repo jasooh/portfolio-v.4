@@ -91,7 +91,7 @@ export function Details({
   return (
     <section
       ref={root}
-      className="details"
+      className="grid-bg fixed inset-0 overflow-auto px-pad pt-[110px] pb-[90px] text-black"
       role="dialog"
       aria-modal="true"
       aria-labelledby="details-title"
@@ -113,7 +113,7 @@ export function Details({
       </h2>
       {children}
       {(previous || next) && (
-        <nav aria-label="Other items">
+        <nav aria-label="Other items" className="mt-8 flex justify-between gap-4">
           {previous && (
             <Link href={previous.href} replace scroll={false} rel="prev">
               Previous: {previous.shortName}

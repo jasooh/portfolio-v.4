@@ -1,55 +1,80 @@
-@import '../../styles/base.css';
-@import '../../styles/menu.css';
+@import 'tailwindcss';
+/* The few named classes utilities cannot say. Imported into the components layer so utilities still win. */
+@import '../../styles/shapes.css' layer(components);
 
-/* Plan 1 pieces that still stand; the sections get their own look in later tasks. */
-main > section {
-  padding: 4rem var(--pad);
+/* Phones are 800px and narrower: use max-[800px]:. Reduced motion: use motion-reduce:. No dark: variant. */
+/* js: styles only apply once the inline script in the layout has put .js on <html>. */
+@custom-variant js (&:where(.js *, .js));
+
+@theme {
+  --color-paper: #ecedef;
+  --color-rule: #cdd0d5;
+  --color-accent: #c8102e;
+
+  --font-tall: var(--next-tall), 'League Gothic', sans-serif;
+  --font-wide: var(--next-wide), 'Syncopate', sans-serif;
+  --font-body: var(--next-body), 'Host Grotesk', sans-serif;
+
+  --spacing-pad: clamp(16px, 2.4vw, 40px);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The two angles the shapes lean at: the slant of every slanted block, and how far the big name tilts as it scrolls. */
+  --angle-slant: 11deg;
+  --angle-sweep: 24deg;
 }
-main > section#top {
-  padding-top: 110px;
-}
-.details,
-.not-found {
-  position: fixed;
-  inset: 0;
-  overflow: auto;
-  padding: 110px var(--pad) 90px;
-  background: var(--grid), var(--paper);
-  color: #000;
-}
-.details nav {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 2rem;
-}
-.not-found h1 {
-  font-size: clamp(76px, 13.4vw, 226px);
-  max-width: 8ch;
-  margin-bottom: 24px;
-}
-.not-found p {
-  max-width: 34em;
-}
-.mail {
-  display: inline-block;
-  margin: 34px 0 0 14px;
-  background: #000;
-  color: #fff;
-  text-decoration: none;
-  transform: var(--sk);
-  transition: background 0.18s;
-}
-.mail:hover {
-  background: var(--accent);
-}
-.mail span {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 28px;
-  transform: var(--un);
-  padding: 18px 32px;
-  font-size: clamp(18px, 1.9vw, 29px);
-  font-weight: 600;
+
+@layer base {
+  body {
+    font: 400 17px/1.5 var(--font-body);
+    background: var(--color-paper);
+    color: #000;
+    overflow-x: clip;
+    overflow-wrap: anywhere;
+    text-transform: lowercase;
+    font-synthesis: style;
+  }
+  /* Tailwind's reset strips these; the browser's own look stays until a section styles them. */
+  a {
+    text-decoration: underline;
+  }
+  ul {
+    list-style: disc;
+    padding-inline-start: 40px;
+  }
+  ol {
+    list-style: decimal;
+    padding-inline-start: 40px;
+  }
+  ul ul {
+    list-style: circle;
+  }
+  ul ul ul {
+    list-style: square;
+  }
+  img {
+    display: inline;
+    vertical-align: baseline;
+  }
+  button {
+    cursor: pointer;
+    text-transform: inherit;
+  }
+  pre {
+    overflow: auto;
+    max-width: 100%;
+  }
+  /* Emails, visible web addresses and code keep their own capitals. */
+  pre,
+  code,
+  a[href^='mailto:'] {
+    text-transform: none;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: #fff;
+  }
 }
