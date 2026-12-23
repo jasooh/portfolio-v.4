@@ -2,7 +2,21 @@
 
 import { useEffect } from 'react'
 import { prefersReducedMotion } from '@/lib/motion'
-import { canFlip, clampDelay, clampThreshold, dropFromGroups, emitScrub, FRAME_MS, nextIn, nextVelocity, pinnedProgressOf, progressOf } from '@/lib/triggers'
+import {
+  canFlip,
+  clampDelay,
+  clampThreshold,
+  dropFromGroups,
+  emitScrub,
+  FRAME_MS,
+  nextIn,
+  nextVelocity,
+  pinnedProgressOf,
+  progressOf,
+  readThenWrite,
+  scrubKind,
+  scrubProps,
+} from '@/lib/triggers'
 
 type Reveal = { applied: boolean; want: boolean; at: number; ms: number; timer?: number; delayTimer?: number }
 
@@ -14,8 +28,9 @@ const fits = (intersecting: boolean, visible: number, height: number, screen: nu
   intersecting && visible >= Math.min(threshold * height, 0.9 * screen) - 1
 
 /**
- * The one place that watches the scroll. It reads the markup contract (data-reveal, data-scrub; see
- * docs/HANDOFF.md) so no section needs its own observer or scroll listener. Renders nothing.
+ * The one place that watches the scroll (one scroll listener, one resize listener, one
+ * IntersectionObserver, one MutationObserver). It reads the markup contract (data-reveal, data-scrub,
+ * data-scrub-quiet; see docs/HANDOFF.md) so no section needs its own observer or scroll listener. Renders nothing.
  * Once an element is revealed it runs to the end: data-in only changes again after the last change finished.
  */
 export function Triggers() {
@@ -33,33 +48,36 @@ export function Triggers() {
     let lastT = 0
 
     // --p: across the screen. --pin (sticky only): through the .stage's pinned part. --v: smoothed scroll speed.
-    const setProgress = (target: Element) => {
+    // Measuring and writing are separate steps so a frame measures every target first, then writes (one layout).
+    const measure = (target: Element) => {
       const r = target.getBoundingClientRect()
-      const p = String(progressOf(r, innerHeight))
-      const pin = String(pinnedProgressOf(r, innerHeight))
+      return { p: progressOf(r, innerHeight), pin: pinnedProgressOf(r, innerHeight) }
+    }
+    const write = (target: Element, { p, pin }: { p: number; pin: number }) => {
+      const on = visible.has(target)
       let sticky = false
       for (const el of scrubs.get(target) ?? []) {
-        el.style.setProperty('--p', p)
-        if (el.dataset.scrub === 'sticky') {
-          el.style.setProperty('--pin', pin)
-          sticky = true
-        }
-        el.style.setProperty('--v', visible.has(target) ? String(v) : '0')
+        const kind = scrubKind(el.dataset)
+        sticky ||= kind.sticky
+        // Quiet elements (data-scrub-quiet) get no variables: only subscribers hear their progress.
+        for (const [name, value] of scrubProps(kind, p, pin, on ? v : 0)) el.style.setProperty(name, value)
       }
       // The same number for code that subscribed with subscribeScrub (see triggers.ts).
-      emitScrub(target, Number(sticky ? pin : p), visible.has(target))
+      emitScrub(target, sticky ? pin : p, on)
     }
-    // One frame per scroll event; keeps going by itself until the speed has settled to 0. The time since
-    // the last frame keeps --v the same on 60 and 120 Hz screens; the first frame after a rest counts as one.
+    const update = (targets: Iterable<Element>) => readThenWrite(targets, measure, write)
+    // One frame per scroll or resize event; keeps going by itself until the speed has settled to 0. The time
+    // since the last frame keeps --v the same on 60 and 120 Hz screens; the first frame after a rest counts as one.
     const tick = (now: number) => {
       frame = 0
       v = nextVelocity(v, scrollY - lastY, lastT ? now - lastT : FRAME_MS)
       lastY = scrollY
       lastT = v ? now : 0
-      visible.forEach(setProgress)
+      update(visible)
       if (v) frame = requestAnimationFrame(tick)
     }
-    const onScroll = () => {
+    // A resize or a phone turning moves every target without a scroll event, so it runs the same frame.
+    const schedule = () => {
       if (!frame) frame = requestAnimationFrame(tick)
     }
 
@@ -85,12 +103,13 @@ export function Triggers() {
     }
 
     const onEntries: IntersectionObserverCallback = (entries) => {
+      const moved = new Set<Element>()
       for (const e of entries) {
         const el = e.target as HTMLElement
         if (scrubs.has(el)) {
           if (e.isIntersecting) visible.add(el)
           else visible.delete(el)
-          setProgress(el)
+          moved.add(el)
         }
         const s = reveals.get(el)
         if (s) {
@@ -99,6 +118,7 @@ export function Triggers() {
           request(el, s, ok)
         }
       }
+      update(moved)
     }
     // One observer for everything; a second exists only if an element asks for its own root margin.
     const watch = (el: Element, margin = '') => {
@@ -130,10 +150,11 @@ export function Triggers() {
           if (!reveals.has(target)) watch(target)
           if (!listening) {
             listening = true
-            addEventListener('scroll', onScroll, { passive: true })
+            addEventListener('scroll', schedule, { passive: true })
+            addEventListener('resize', schedule, { passive: true })
           }
         }
-        setProgress(target)
+        update([target])
       }
     }
     const forget = (el: Element) => {
@@ -175,7 +196,10 @@ export function Triggers() {
         clearTimeout(s.timer)
         clearTimeout(s.delayTimer)
       })
-      if (listening) removeEventListener('scroll', onScroll)
+      if (listening) {
+        removeEventListener('scroll', schedule)
+        removeEventListener('resize', schedule)
+      }
       cancelAnimationFrame(frame)
     }
   }, [])

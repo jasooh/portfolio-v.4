@@ -47,6 +47,36 @@ export function nextVelocity(v: number, dy: number, dt = FRAME_MS): number {
   return Math.abs(next) < 0.05 ? 0 : next
 }
 
+/** How one data-scrub element is driven: `sticky` (data-scrub="sticky") follows its .stage; `quiet` (data-scrub-quiet) gets no CSS variables. */
+export type ScrubKind = { sticky: boolean; quiet: boolean }
+
+/** Reads a data-scrub element's kind from its dataset. */
+export function scrubKind(dataset: { scrub?: string; scrubQuiet?: string }): ScrubKind {
+  return { sticky: dataset.scrub === 'sticky', quiet: dataset.scrubQuiet !== undefined }
+}
+
+/**
+ * The CSS variables Triggers writes on one data-scrub element: --p, --pin (sticky only) and --v.
+ * None for a quiet one: it is there only so code can read its progress through subscribeScrub, and a
+ * changed inherited variable would restyle its whole subtree on every scroll frame for nothing.
+ */
+export function scrubProps(kind: ScrubKind, p: number, pin: number, v: number): [string, string][] {
+  if (kind.quiet) return []
+  const props: [string, string][] = [['--p', String(p)]]
+  if (kind.sticky) props.push(['--pin', String(pin)])
+  props.push(['--v', String(v)])
+  return props
+}
+
+/**
+ * Measures every item before writing to any: a style write followed by a measurement makes the
+ * browser lay the page out again, so alternating them would cost one layout per item a frame.
+ */
+export function readThenWrite<T, R>(items: Iterable<T>, read: (item: T) => R, write: (item: T, value: R) => void): void {
+  const measured = [...items].map((item) => [item, read(item)] as const)
+  for (const [item, value] of measured) write(item, value)
+}
+
 /** Removes `item` from every group; deletes and returns the keys whose groups are now empty. */
 export function dropFromGroups<K, V>(groups: Map<K, V[]>, item: V): K[] {
   const emptied: K[] = []

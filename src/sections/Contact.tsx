@@ -14,7 +14,7 @@ export function hasContact(site: ContactData): boolean {
  * without JavaScript), then GitHub, LinkedIn, Resume and SE Webring as underlined links. Each missing
  * one hides only itself; with no email there is no button at all. Behind the words, on desktop with
  * motion allowed, a drawing in characters (ContactInk). data-scrub lets Triggers tell ContactInk when
- * the section is on screen.
+ * the section is on screen; data-scrub-quiet keeps Triggers from writing --p and --v on it (nothing reads them).
  */
 export function Contact({ site }: { site: ContactData }) {
   if (!hasContact(site)) return null
@@ -29,6 +29,7 @@ export function Contact({ site }: { site: ContactData }) {
       id="contact"
       aria-labelledby="contact-heading"
       data-scrub
+      data-scrub-quiet
       className="grid-bg relative grid min-h-svh content-center overflow-clip px-pad pt-[110px] pb-[90px] max-[800px]:content-end max-[800px]:pb-[150px]"
     >
       <ContactInk />

@@ -351,6 +351,61 @@ test('scroll speed --v is set on visible scrub elements while scrolling, then se
   expect(['', '0']).toContain(await prop(page, '#scrub', '--v'))
 })
 
+test('data-scrub-quiet: no CSS variables are written, but subscribers still hear the progress', async ({ page }) => {
+  await open(page)
+  const heard = () => page.locator('#quiet').evaluate((el) => (el as HTMLElement).dataset.heard ?? '')
+  await scrollTo(page, '#quiet')
+  await expect.poll(heard).toMatch(/ true$/)
+  const [p] = (await heard()).split(' ').map(Number)
+  expect(p).toBeGreaterThan(0.4)
+  expect(p).toBeLessThan(0.6)
+  // A few scroll frames later: still heard, still no --p, --pin or --v.
+  await page.evaluate(async () => {
+    for (let i = 0; i < 5; i++) {
+      window.scrollBy({ top: 20, behavior: 'instant' })
+      await new Promise((r) => requestAnimationFrame(r))
+    }
+  })
+  await expect.poll(async () => Number((await heard()).split(' ')[0])).toBeGreaterThan(p)
+  for (const name of ['--p', '--pin', '--v']) expect(await prop(page, '#quiet', name)).toBe('')
+  // A loud neighbour on the same page still gets its variables.
+  expect(await prop(page, '#scrub', '--p')).not.toBe('')
+})
+
+test('resizing the window without scrolling updates --p and --pin', async ({ page }) => {
+  // #pxtrack is 2000px tall. Growing the screen by 20px changes its pinned progress (2000 minus the
+  // screen height is the pinned run) while the share of it on screen stays inside one of the
+  // observer's 5% steps, so the observer stays silent and only the resize listener can update it.
+  // Scroll events are kept from the page while it resizes, in case the browser moves the scroll.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __mute: boolean }
+    w.__mute = false
+    addEventListener('scroll', (e) => w.__mute && e.stopImmediatePropagation(), { capture: true })
+  })
+  await open(page)
+  const { width, height } = page.viewportSize()!
+  await scrollTop(page, '#pxtrack', -300)
+  await expect.poll(async () => Number(await prop(page, '#pxsticky', '--pin'))).toBeGreaterThan(0)
+  // Wait for the jump's speed to settle: until then every frame updates the numbers anyway.
+  await expect.poll(async () => prop(page, '#pxsticky', '--v'), { timeout: 5000 }).toBe('0')
+  const before = { p: await prop(page, '#pxsticky', '--p'), pin: await prop(page, '#pxsticky', '--pin') }
+  await page.evaluate(() => ((window as unknown as { __mute: boolean }).__mute = true))
+  await page.setViewportSize({ width, height: 840 })
+  const want = () =>
+    page.evaluate(() => {
+      const r = document.querySelector('#pxtrack')!.getBoundingClientRect()
+      const clamp = (x: number) => String(Math.min(1, Math.max(0, x)))
+      return { p: clamp((innerHeight - r.top) / (innerHeight + r.height)), pin: clamp(-r.top / (r.height - innerHeight)) }
+    })
+  const after = await want()
+  expect(after.pin).not.toBe(before.pin)
+  expect(after.p).not.toBe(before.p)
+  // The numbers become what the new screen says.
+  await expect.poll(async () => prop(page, '#pxsticky', '--pin')).toBe(after.pin)
+  expect(await prop(page, '#pxsticky', '--p')).toBe(after.p)
+  expect(height).toBeLessThan(840)
+})
+
 test('removing a sticky scrub stops watching its .stage', async ({ page }) => {
   await page.addInitScript(`
     window.__unobserved = [];

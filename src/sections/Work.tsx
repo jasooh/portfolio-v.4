@@ -38,7 +38,8 @@ export function Work({ jobs }: { jobs: Job[] }) {
       <h2 id="work-heading" className="text-[clamp(56px,9vw,140px)] js:sr-only">
         Work
       </h2>
-      <div data-scrub="sticky" className="work-stage">
+      {/* Quiet: no --p or --pin on the stage (nothing in its CSS reads them); WorkPanels hears the pinned progress through subscribeScrub. */}
+      <div data-scrub="sticky" data-scrub-quiet className="work-stage">
         {/* The panels' backgrounds, in their own row under the tattoo; the words sit in the row above it. */}
         <div aria-hidden="true" className="work-row work-backs hidden js:flex">
           {jobs.map((job, k) => (

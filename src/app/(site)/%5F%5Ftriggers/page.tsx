@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isFixtureBuild } from '@/lib/fixture'
+import { Heard } from './Heard'
 
 // Test-only page for tests/e2e/triggers.spec.ts. It is the folder "%5F%5Ftriggers" because a folder
 // starting with an underscore is private to Next and would have no address.
@@ -32,6 +33,13 @@ export default function TriggersFixture() {
       <div id="track" className="stage relative h-[230vh]">
         <div id="sticky" data-scrub="sticky" className="sticky top-0 h-screen bg-black" />
       </div>
+      {/* A track 2000px tall (not in vh): a slightly taller screen changes its pinned progress without moving it far enough for the observer to report it, so only the resize listener can (the resize test). */}
+      <div id="pxtrack" className="stage relative h-[2000px]">
+        <div id="pxsticky" data-scrub="sticky" className="sticky top-0 h-screen bg-black" />
+      </div>
+      {/* Quiet: no CSS variables, only subscribers hear its progress (Heard writes it into data-heard). */}
+      <div id="quiet" data-scrub data-scrub-quiet className="my-[90vh] h-[100vh] bg-black" />
+      <Heard target="#quiet" />
       <div className="h-[100vh]" />
     </div>
   )

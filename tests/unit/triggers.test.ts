@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { canFlip, clampDelay, clampThreshold, dropFromGroups, emitScrub, nextIn, nextVelocity, pinnedProgressOf, progressOf, scrubSubscribers, subscribeScrub } from '@/lib/triggers'
+import {
+  canFlip,
+  clampDelay,
+  clampThreshold,
+  dropFromGroups,
+  emitScrub,
+  nextIn,
+  nextVelocity,
+  pinnedProgressOf,
+  progressOf,
+  readThenWrite,
+  scrubKind,
+  scrubProps,
+  scrubSubscribers,
+  subscribeScrub,
+} from '@/lib/triggers'
 
 describe('clampThreshold', () => {
   it('keeps a good value, clamps to 0..1, and falls back to 0.3', () => {
@@ -218,5 +233,49 @@ describe('subscribeScrub', () => {
     emitScrub(target, 0.3, true)
     expect(seen).toEqual(['a', 'b', 'b'])
     stopB()
+  })
+})
+
+describe('scrubKind', () => {
+  it('reads sticky from data-scrub and quiet from the presence of data-scrub-quiet', () => {
+    expect(scrubKind({ scrub: '' })).toEqual({ sticky: false, quiet: false })
+    expect(scrubKind({ scrub: 'sticky' })).toEqual({ sticky: true, quiet: false })
+    expect(scrubKind({ scrub: '', scrubQuiet: '' })).toEqual({ sticky: false, quiet: true })
+    expect(scrubKind({ scrub: 'sticky', scrubQuiet: '' })).toEqual({ sticky: true, quiet: true })
+  })
+})
+
+describe('scrubProps', () => {
+  it('writes --p and --v, and --pin only on a sticky element', () => {
+    expect(scrubProps({ sticky: false, quiet: false }, 0.25, 0.5, 3)).toEqual([
+      ['--p', '0.25'],
+      ['--v', '3'],
+    ])
+    expect(scrubProps({ sticky: true, quiet: false }, 0.25, 0.5, -2)).toEqual([
+      ['--p', '0.25'],
+      ['--pin', '0.5'],
+      ['--v', '-2'],
+    ])
+  })
+  it('writes nothing on a quiet element, sticky or not', () => {
+    expect(scrubProps({ sticky: false, quiet: true }, 0.25, 0.5, 3)).toEqual([])
+    expect(scrubProps({ sticky: true, quiet: true }, 0.25, 0.5, 3)).toEqual([])
+  })
+})
+
+describe('readThenWrite', () => {
+  it('measures every item before writing to any, and hands each write its own measurement', () => {
+    const log: string[] = []
+    readThenWrite(
+      new Set(['a', 'b', 'c']),
+      (x) => (log.push(`read ${x}`), x.toUpperCase()),
+      (x, v) => log.push(`write ${x}=${v}`),
+    )
+    expect(log).toEqual(['read a', 'read b', 'read c', 'write a=A', 'write b=B', 'write c=C'])
+  })
+  it('does nothing for no items', () => {
+    let calls = 0
+    readThenWrite([], () => calls++, () => calls++)
+    expect(calls).toBe(0)
   })
 })
