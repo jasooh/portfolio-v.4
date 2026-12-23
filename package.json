@@ -17,6 +17,7 @@
     "node": "^24.22.3"
   },
   "dependencies": {
+    "@sanity/orderable-document-list": "3.0.3",
     "@sanity/vision": "7.1.0",
     "cross-env": "7.0.3",
     "next": "16.5.3",
