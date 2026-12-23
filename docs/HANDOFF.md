@@ -11,11 +11,11 @@ Written 22 December 2026, when the work moved to a new computer.
 | Mockup of the whole site | Finished, all style choices locked in |
 | Logo and favicons | Finished, in `brand/` and `src/app/` |
 | Build plan 1 (foundation, content, links) | Code built and merged to `main`; hand steps still open (below) |
-| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance), Task 2b (shared scroll triggers), Task 3 (bands and the wipe between sections), Task 4 (work panels and the tattoo), Task 5 (project slides), Task 6 (More: blurb, stats poster, stack badges), Task 7 (Contact: copy email button, links, background drawing), Task 8 (details sheet: column layout, rich text, neighbour edges and phone bar, grow and shrink transition) and Task 9 (lens cursor on computers) done. Task 3b fixed the bands' layout shift while scrolling: the red row's 12 repeats are one text run when moving, so its widening moves no box (measured CLS 0 on wheel scrolling and jumps; the bands are no longer left out of any CLS test), and `--v` now counts 60 Hz frames on every screen rate. **Next: Task 10** |
+| Build plan 2 (look) | Written (`docs/superpowers/plans/2026-12-23-portfolio-2-look.md`), styling in Tailwind v4. On branch `dev`: Task 1 (type, colour, menu, 404), Task 1b (move to Tailwind) and Task 2 (name, phrase line, drawn lily, strip entrance), Task 2b (shared scroll triggers), Task 3 (bands and the wipe between sections), Task 4 (work panels and the tattoo), Task 5 (project slides), Task 6 (More: blurb, stats poster, stack badges), Task 7 (Contact: copy email button, links, background drawing), Task 8 (details sheet: column layout, rich text, neighbour edges and phone bar, grow and shrink transition) and Task 9 (lens cursor on computers) done. Task 3b fixed the bands' layout shift while scrolling: the red row's 12 repeats are one text run when moving, so its widening moves no box (measured CLS 0 on wheel scrolling and jumps; the bands are no longer left out of any CLS test), and `--v` now counts 60 Hz frames on every screen rate. Task 10 (speed, access, phones) done: the home page downloads 150.6 KB of JavaScript (gzip -9; 129.2 KB brotli) on a phone, under the 170 KB budget (see Watch items for why the old 188 KB figure was wrong); layout shift 0.00 on load and while wheel-scrolling the whole page; axe clean on every page kind at both sizes; reduced-motion, no-JavaScript and phone sweeps pass. Fixed: the menu's focus ring (1.5:1 under the blend, now white), white rings inside the dark work panels and the details' edge panels, 44 px tap targets for the menu and the "see details" and project links (no visible change), Close first in the details' Tab order again, the lens stops its frames at rest and is skipped without `backdrop-filter`, and the carried small findings. **Plan 2 is finished in code; the by-hand checks below are next, then plan 3** |
 | Build plan 3 (services and launch) | Not written, on purpose. Written when plan 2 is finished |
 | Website code | **Editor changed from Payload to Sanity on 22 Dec 2026** (Payload would not run for Justin). Plan 1 code is built, reviewed and merged to `main` (Tasks 1 to 8, plus the code of Task 4). Open hand steps: Studio upload checks, seeding content, the backup workflows and one real restore, Justin's trial (Task 9). Sanity project `hvobw0bj`, Vercel preview and the publish webhook work |
 
-**Next action:** (1) Studio hand-check: bad link, SVG, 11 MB picture, details pictures need alt text. (2) Make a `portfolio-seed` Editor token, add `SANITY_API_WRITE_TOKEN` to `.env.local`, run `npm run seed -- --dataset development`, check it in `/studio`, then production with `--yes-production`. (3) Rerun the backup workflows (the text one failed only because production was empty, under 1 KB) and do the real restore into `development` (see `docs/restore.md`). (4) Task 9.
+**Next action:** Plan 2: the by-hand checks for Justin (below, "Checks only a person can do"). Plan 1 hand steps: (1) Studio hand-check: bad link, SVG, 11 MB picture, details pictures need alt text. (2) Make a `portfolio-seed` Editor token, add `SANITY_API_WRITE_TOKEN` to `.env.local`, run `npm run seed -- --dataset development`, check it in `/studio`, then production with `--yes-production`. (3) Rerun the backup workflows (the text one failed only because production was empty, under 1 KB) and do the real restore into `development` (see `docs/restore.md`). (4) Task 9.
 
 ## How to add a scroll animation
 
@@ -78,18 +78,30 @@ The plan has the full steps and tests.
 - [x] Task 7: Contact (full screen on the grid, the big heading, the email as a slanted black button that turns red; a mailto link without scripts, copies with scripts, says "Copied" for 2 s in a polite live region, and selects the address with "Press Ctrl or Cmd+C" where the browser cannot copy; Enter and Space both copy; underlined links that each hide alone; the drawing in characters behind it on desktop with motion, loaded late). Test-only page `/__contact?email=long|none&github=0…` (fixture builds only)
 - [x] Task 8: details (the mockup's "column" sheet: name in a black bar, the first year large and the dates under it, role and badges in a sticky left column; 16:9 lead picture or the drawn initials, the summary large and the body on the right; neighbours as slanted edge panels on wide screens and one bottom bar with Close on phones; a red slash then paper grows out of the opening panel or slide and shrinks back faster; one red slash crosses on a neighbour move; nothing moves with reduced motion; the page behind does not scroll while open). Test-only page `/__details?kind=…` (fixture builds only)
 - [x] Task 9: lens cursor (mouse only: an inverting blob that changes shape by section, the mockup's sizes in `src/lib/lens.ts`; black and white on the bands and the details' buttons; lights the characters under it on the hero, work and Contact drawings through `src/lib/lensPoint.ts`; loaded as its own chunk by `CursorGate` only with a fine pointer that hovers, motion allowed and wider than 800px; never on touch)
-- [ ] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
-- [ ] Phone and reduced motion versions, built together with each section
-- [ ] Test on a real iPhone at the end of each section. The mockup has never been on a real phone
+- [x] Task 10: speed, access and phones. `tests/e2e/budget.spec.ts` (JavaScript budget and layout shift), `sweeps.spec.ts` (reduced motion, no JavaScript, phone), `access.spec.ts` (axe at every page kind, contrast axe cannot read alone, a focus ring of 3:1 or more on every keyboard stop). `scripts/poster-widths.ts` reprints the poster's width table from the font
+- [x] Rebuild the mockup's look: name, work, projects, more, contact, then bands, cursor and details transitions
+- [x] Phone and reduced motion versions, built together with each section
+- [ ] Test on a real iPhone (see "Checks only a person can do"). The mockup has never been on a real phone
+
+### Checks only a person can do (plan 2)
+
+The browser suite runs Chromium only, on a computer. Expect fixes to the slanted shapes.
+
+- [ ] A real iPhone in Safari: the work panels and project slides (sticky, `svh`, `cqh` and `clip-path` on slanted boxes), the details sheet's bottom bar and its grow and shrink, the bands' en-space gaps (U+2002), scrolling feel. Safari older than 18.2 has no CSS `sign()`: the work panels' level row then falls back to a plain row
+- [ ] A real Android phone in Chrome: the same list
+- [ ] Firefox on a computer: the bands' en-space gaps, the lens (it needs `backdrop-filter`; without it the system cursor stays), the work panels
+- [ ] A real 120 Hz screen: the bands' widening and leaning follow the scroll at the same strength as on 60 Hz
+- [ ] Open details, then try the menu: it shows over the sheet but cannot be used there (a known quirk; say if it bothers you)
 
 ### Watch items
 
-- Details pages' JavaScript: 191.1 KB gzip after Task 8 (189.2 KB before; the sheet's transition and controls). Home page unchanged by Task 8 (188.1 KB).
+- JavaScript is now measured as a phone really downloads it (`firstLoadScripts` in `tests/e2e/helpers.ts`: every script response during the load and 5 s after, gzip -9). The 188 KB figures from Tasks 3 to 9 summed every `<script src>` in the HTML, including Next's 39.5 KB `noModule` polyfills, which no modern browser downloads; the real figure was about 150 KB all along. Home page after Task 10: 150.6 KB gzip, 129.2 KB brotli (Vercel serves brotli). About 140 KB of it is React and Next; the site's own code is about 11 KB. The lens (1.3 KB), the work tattoo (1.6 KB) and the contact drawing (1.9 KB) load later, on computers only.
 - Details sheet on a real iPhone: not checked yet (the bottom bar, `svh` and the clip-path grow).
-- Home page JavaScript: 188.1 KB gzip after Task 7 (187.1 KB after Task 5 and 6; Task 7 added 0.9 KB for the copy button and the drawing's loader) (target 170 KB; Task 4 left it at 186.8 KB, Task 5 added 0.4 KB; the tattoo and the drawn initials load later). Find savings before launch.
 - Project slides keep their slanted red edge at every width with scripts; they stick only on screens above 800 by 560 with motion allowed. Phones, short screens and reduced motion show the same slides one after another (as in the mockup). Without scripts they are plain cards.
 - Work panels on a real iPhone: not checked yet (the stage is pinned with `position: sticky` and `svh` units).
-- Phone menu over the lily: on 375 px the hero's lily reaches the menu; today 2 letter pixels of "Work" sit on a grey glyph at about 2.4:1 (everything over paper is 9.5:1 or better). Fine now; recheck if the lily crop, menu or name changes (`tests/e2e/hero.spec.ts` logs the numbers).
+- Phone menu over the lily: on 375 px the hero's lily reaches the menu; today 2 letter pixels of "Work" (out of 85) sit on a grey glyph at about 2.4:1 (everything over paper is 9.5:1 or better). Left as is in Task 10: fixing it means moving the lily or the menu. Justin to decide (below). Recheck if the lily crop, menu or name changes (`tests/e2e/hero.spec.ts` logs the numbers).
+- Small text on phones that keeps the mockup's sizes (the phone sweep allows exactly these): the menu 15 px, badges 15.5 px, code and picture captions 15 px, the details bar's neighbour names 13 px. All reading text is 16 px or more.
+- A very fast Escape right after moving to a neighbour (within a few milliseconds, under heavy load) was once lost in the test suite; not reproduced in 20 runs. Watch for it on real devices.
 
 ### Plan 3: services and launch (build steps 5 to 7)
 
@@ -106,6 +118,12 @@ The plan has the full steps and tests.
 
 **Any time**
 - The repo is **public**, but the approved plan says private until launch. Keep it or change it?
+
+**From plan 2 (decisions only Justin can make)**
+- The details sheet's big first year (set in the tall font; the mockup's settled "column" head does not show it). Keep or drop?
+- The phone menu's "Work" touching the lily (2 pixels at 2.4:1, above): leave, or move the lily or menu a little?
+- Seed the real content into Sanity (plan 1 Task 7) so the look can be checked with real words and pictures
+- Plan 3 can be written once the by-hand checks are done
 
 **Before plan 3**
 - A GitHub token, a Spotify developer app, and Spotify Premium

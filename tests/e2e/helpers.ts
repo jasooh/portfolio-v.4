@@ -140,3 +140,62 @@ export async function menuContrast(page: Page): Promise<LinkContrast[]> {
     { real, backdrop, mask },
   )
 }
+
+export type ScriptWeight = { url: string; gzip: number; brotli: number }
+
+/**
+ * The JavaScript a page really downloads, as the budget counts it: every response of type "script"
+ * while `path` loads and for `ms` after (lazy chunks asked for on idle within that time count too),
+ * each body compressed here with gzip level 9 (and brotli, for information: Vercel serves brotli,
+ * which is smaller). Scripts the browser never fetches are not counted: Next's `noModule` polyfills
+ * (about 39 KB gzip) are skipped by every browser that runs modules. Chunks that wait for a click,
+ * a scroll or a mouse (the lens, the tattoo) are not asked for in this time, so they are left out.
+ */
+export async function firstLoadScripts(page: Page, path: string, ms = 5000): Promise<ScriptWeight[]> {
+  const { gzipSync, brotliCompressSync, constants } = await import('node:zlib')
+  const pending: Promise<ScriptWeight | null>[] = []
+  page.on('response', (r) => {
+    if (r.request().resourceType() !== 'script') return
+    pending.push(
+      r
+        .body()
+        .then((b) => ({
+          url: r.url(),
+          gzip: gzipSync(b, { level: 9 }).length,
+          brotli: brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 11 } }).length,
+        }))
+        .catch(() => null),
+    )
+  })
+  await page.goto(path)
+  await page.waitForTimeout(ms)
+  return (await Promise.all(pending)).filter((s): s is ScriptWeight => s !== null)
+}
+
+/** Starts counting layout shift before the page's first script (call before goto). Shifts right after a click or key are left out, as in the field. */
+export async function watchShifts(page: Page) {
+  await page.addInitScript(() => {
+    type Shift = { value: number; hadRecentInput: boolean; sources: { node?: Node | null }[] }
+    const w = window as unknown as { cls: number; shifts: string[] }
+    w.cls = 0
+    w.shifts = []
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as Shift[]) {
+        if (e.hadRecentInput) continue
+        w.cls += e.value
+        for (const s of e.sources) {
+          const n = s.node
+          const el = n && (n.nodeType === 3 ? n.parentElement : (n as Element))
+          w.shifts.push(el ? `${el.tagName.toLowerCase()}.${el.className}` : String(n))
+        }
+      }
+    }).observe({ type: 'layout-shift', buffered: true })
+  })
+}
+
+/** The layout shift counted since watchShifts, and the first few elements that moved. */
+export const shiftTotal = (page: Page) =>
+  page.evaluate(() => {
+    const w = window as unknown as { cls: number; shifts: string[] }
+    return { cls: w.cls, sources: [...new Set(w.shifts)].slice(0, 6) }
+  })
