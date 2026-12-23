@@ -195,17 +195,7 @@ export function Details({
       }}
     >
       <div aria-hidden="true" className="sheet-red" />
-      <div data-paper className="sheet-paper">
-        <div data-sheet-page className="sheet-page">
-          <TitleContext.Provider value={title}>
-            <HeadingContext.Provider value={heading}>
-              <div data-cols className="sheet-cols">
-                {children}
-              </div>
-            </HeadingContext.Provider>
-          </TitleContext.Provider>
-        </div>
-      </div>
+      {/* Close comes first in the Tab order (as in plan 1); it is placed at the top right or in the phone bar by CSS. */}
       <p className="contents">
         <Link
           href={homeHash}
@@ -223,6 +213,17 @@ export function Details({
           </span>
         </Link>
       </p>
+      <div data-paper className="sheet-paper">
+        <div data-sheet-page className="sheet-page">
+          <TitleContext.Provider value={title}>
+            <HeadingContext.Provider value={heading}>
+              <div data-cols className="sheet-cols">
+                {children}
+              </div>
+            </HeadingContext.Provider>
+          </TitleContext.Provider>
+        </div>
+      </div>
       {(previous || next) && (
         <nav aria-label="Other items" className="contents">
           {previous && (

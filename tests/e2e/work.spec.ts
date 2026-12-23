@@ -120,13 +120,15 @@ test.describe('home page', () => {
         const r = el.getBoundingClientRect()
         return {
           what: el.matches('[data-hit]') ? `button ${el.closest('li')!.id}` : `link ${el.id}`,
+          closed: el.matches('[data-hit]') && !el.closest('li')!.hasAttribute('data-on'),
           outline: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}`,
           onScreen: r.bottom > 0 && r.top < innerHeight && r.width > 0,
         }
       })
       if (!f) continue
       seen.push(f.what)
-      expect(f.outline, f.what).toBe('solid 3px rgb(200, 16, 46)')
+      // Red on paper; paper-white on a closed panel, which is dark (red there would be only 3.2:1).
+      expect(f.outline, f.what).toBe(f.closed ? 'solid 3px rgb(236, 237, 239)' : 'solid 3px rgb(200, 16, 46)')
       expect(f.onScreen, f.what).toBe(true)
     }
     expect(seen).toEqual(['button work-acme', 'link open-work-acme', 'button work-globex'])
@@ -182,6 +184,21 @@ test.describe('home page', () => {
     await expect(job(page, 'globex')).toHaveAttribute('data-on', /.*/)
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before + 100)
     await expect(page).toHaveURL(/\/$/)
+  })
+
+  test('the wheel during the smooth scroll to a clicked panel hands picking back to the scroll at once', async ({
+    page,
+  }) => {
+    test.skip(phone(), 'the wheel and the pinned stage are tried on a computer')
+    await page.goto('/')
+    await scrollIntoWork(page, '')
+    await page.mouse.move(700, 400)
+    await panelButton(page, 'globex').click()
+    await expect(job(page, 'globex')).toHaveAttribute('data-on', /.*/)
+    // The visitor scrolls back up straight away: the first panel's share of the stage opens it again,
+    // well before the 1.5 s the click's guard would otherwise last.
+    await page.mouse.wheel(0, -100)
+    await expect(job(page, 'acme')).toHaveAttribute('data-on', /.*/, { timeout: 1000 })
   })
 
   test('hovering the open panel’s picture brings back its colour', async ({ page }) => {

@@ -15,6 +15,7 @@ export function posterLines(stats: Stat[]): Stat[][] {
 
 // League Gothic (wdth 100) advance widths in em, capitals, digits and signs, measured in Chromium from
 // the font next/font serves. The poster shows everything in capitals (CSS), so lowercase reads as these.
+// To regenerate (if the font changes): `npm run build`, then `node --import=tsx/esm scripts/poster-widths.ts`.
 const WIDTHS: Record<string, number> = {
   ' ': 0.154, '!': 0.177, '"': 0.26, '#': 0.614, $: 0.306, '%': 0.5, '&': 0.423, "'": 0.151,
   '(': 0.274, ')': 0.274, '*': 0.331, '+': 0.518, ',': 0.151, '-': 0.217, '.': 0.157, '/': 0.352,

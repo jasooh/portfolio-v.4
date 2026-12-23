@@ -263,6 +263,28 @@ test.describe('on the home page', () => {
     await mail(page).focus()
     await page.keyboard.press('Space')
     expect(await page.evaluate(() => getSelection()!.toString())).toBe(EMAIL)
+    // The hint stays up longer than "Copied" does (2 s): still there after 4 s, gone by 6 s.
+    await page.waitForTimeout(4000)
+    await expect(label(page)).toHaveText('Press Ctrl or Cmd+C')
+    await expect(label(page)).toHaveText('Copy email', { timeout: 2500 })
+  })
+
+  test('Shift+Space does not copy (only a plain Space does)', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await toContact(page)
+    await page.evaluate(() => navigator.clipboard.writeText('nothing'))
+    await mail(page).focus()
+    await page.keyboard.press('Shift+Space')
+    await page.waitForTimeout(300)
+    await expect(label(page)).toHaveText('Copy email')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('nothing')
+  })
+
+  test('with reduced motion the red comes at once (no fade)', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await toContact(page)
+    const fade = await mail(page).evaluate((a) => getComputedStyle(a, '::before').transitionDuration)
+    expect(fade).toBe('0s')
   })
 
   test('when the browser refuses to copy it selects the address too', async ({ page }) => {

@@ -365,6 +365,10 @@ h2 {
 .js .work-hit:focus-visible {
   outline-offset: -6px;
 }
+/* On a closed (dark) panel the ring is paper-white like its words: red on #121315 is only 3.2:1. The open panel is paper, so its ring stays red. */
+.js :not([data-on]) > .work-hit:focus-visible {
+  outline-color: var(--color-paper);
+}
 .js [data-on] > .work-hit {
   pointer-events: none;
   cursor: default;
@@ -490,7 +494,9 @@ h2 {
   color: #a90f27;
   text-underline-offset: 5px;
   text-decoration-thickness: 2px;
-  padding: 8px 0;
+  /* 44 px tall to tap; the extra pixel each way is given back by the margin. */
+  padding: 9px 0;
+  margin-block: -1px;
   background: var(--color-paper);
   box-shadow: 0 0 0 4px var(--color-paper);
 }
@@ -715,7 +721,7 @@ h2 {
   }
 }
 
-/* ---- Projects (Projects.tsx, mockup .projects and .proj, lines 116 to 149 and 188 to 200, the "panel" picture only). Every form is a stack of cards: no script, reduced motion, phones and short screens. Only large screens with scripts and motion get the sticking slides (the block at the end). ---- */
+/* ---- Projects (Projects.tsx, mockup .projects and .proj, lines 116 to 149 and 188 to 200, the "panel" picture only). With scripts every width gets the slides with their slanted red edge; they stick and stack only on screens above 800 by 560 with motion allowed (the block at the end), and follow one another elsewhere (phones, short screens, reduced motion). Without scripts they are plain cards. ---- */
 
 /* A card's colours, which its parts read: the background with its 7 grid lines (--bg, --line), the words (--ink, --quiet for the year), the name bar (--bar, --on-bar), the links (--link), the badges (--chip) and where the bar's reveal starts (--bar-from). Flipped cards are dark and their bar comes in from the right. A background that stacks a positioned, sized gradient on a colour, which a utility cannot say. */
 .proj {
@@ -1034,6 +1040,12 @@ h2 {
 .mail:focus-visible::before {
   opacity: 1;
 }
+/* Reduced motion: the red comes at once. */
+@media (prefers-reduced-motion: reduce) {
+  .mail::before {
+    transition: none;
+  }
+}
 /* The words stand back up (counter-slant), above the red layer. */
 .mail-in {
   position: relative;
@@ -1345,6 +1357,11 @@ html.sheet-open {
   .sheet-prev:hover {
     border-color: #000;
   }
+  /* The panels run off the screen's edges, so a ring outside them would show only beside the previous one's red edge, red on red. It is drawn inside instead, white on the black panel. */
+  .sheet-nb:focus-visible {
+    outline-color: #fff;
+    outline-offset: -16px;
+  }
   .sheet-next {
     right: calc(var(--s) * -1);
   }
@@ -1427,7 +1444,7 @@ html.sheet-open {
   .sheet-nb {
     width: calc(50% - 36px);
     white-space: normal;
-    font-size: 12px;
+    font-size: 13px;
   }
   .sheet-nb > span {
     min-width: 0;
@@ -1487,8 +1504,16 @@ html.sheet-open {
 .cur[data-down] .cur-blob {
   scale: 0.72;
 }
-/* The system cursor hides only while the lens shows (data-cursor, set by the script). Form fields keep their I-beam. !important: links, buttons and the work panels set their own cursor, some from utilities, which outrank this layer; the lens must win over all of them. */
-html[data-cursor],
-html[data-cursor] :not(input, textarea, select, [contenteditable]) {
-  cursor: none !important;
+/* The system cursor hides only while the lens shows (data-cursor, set by the script), and only where the lens can be drawn (backdrop-filter; CursorGate checks the same). Form fields and editable text keep their I-beam (the same fields as FIELD in src/lib/lens.ts). !important: links, buttons and the work panels set their own cursor, some from utilities, which outrank this layer; the lens must win over all of them. */
+@supports (backdrop-filter: invert(1)) or (-webkit-backdrop-filter: invert(1)) {
+  html[data-cursor],
+  html[data-cursor] :not(input, textarea, select, [contenteditable]:not([contenteditable='false'])) {
+    cursor: none !important;
+  }
+}
+/* Without backdrop-filter the lens would be invisible: it never shows, the system cursor stays. */
+@supports not ((backdrop-filter: invert(1)) or (-webkit-backdrop-filter: invert(1))) {
+  .cur {
+    display: none;
+  }
 }

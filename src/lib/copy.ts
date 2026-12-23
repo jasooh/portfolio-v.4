@@ -3,8 +3,13 @@ export const COPY_LABEL = { idle: 'Copy email', copied: 'Copied', select: 'Press
 
 export type CopyState = keyof typeof COPY_LABEL
 
-/** How long "Copied" (or the hint) stays before the label goes back. */
+/** How long "Copied" stays before the label goes back. */
 export const RESET_MS = 2000
+/** How long the "Press Ctrl or Cmd+C" hint stays: longer, as the visitor still has to act on it. */
+export const HINT_MS = 6000
+
+/** How long the label shows `state` before going back to "Copy email". */
+export const resetAfter = (state: Exclude<CopyState, 'idle'>) => (state === 'select' ? HINT_MS : RESET_MS)
 
 /**
  * Puts `text` on the clipboard. 'copied' when it worked; 'select' when there is no clipboard (an old

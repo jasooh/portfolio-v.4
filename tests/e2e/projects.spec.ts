@@ -207,16 +207,17 @@ test.describe('home page', () => {
 
   test('the drawing code is not part of the first JavaScript', async ({ page }) => {
     const late: string[] = []
-    await page.goto('/')
-    const first = await page.evaluate(() =>
-      [...document.querySelectorAll('script[src]')].map((s) => (s as HTMLScriptElement).src),
-    )
     page.on('request', (r) => r.resourceType() === 'script' && late.push(r.url()))
+    await page.goto('/')
+    // The first JavaScript is what the server's HTML links. (Not the live page's script tags: the
+    // lazy chunk adds its own tag once it loads, which on a phone can be before goto returns.)
+    const html = await (await page.request.get('/')).text()
+    const first = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => new URL(m[1], page.url()).href)
+    expect(first.length).toBeGreaterThan(3)
     await page.locator('#projects-second-project').scrollIntoViewIfNeeded()
     await expect(page.locator('#projects-second-project canvas')).toHaveAttribute('data-drawn', '1')
     // The drawing's ground colour (#121315) is only in its own chunk: in none of the scripts the
-    // home page links, and in one loaded later. (The drawing may already have loaded before the
-    // listener started, so all scripts are read back from the server.)
+    // home page links, and in one loaded later. (All scripts are read back from the server.)
     const body = async (u: string) => (await page.request.get(u)).text()
     for (const u of first) expect(await body(u), u).not.toContain('#121315')
     const all = await page.evaluate(() =>

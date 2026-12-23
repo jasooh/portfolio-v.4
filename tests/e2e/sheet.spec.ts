@@ -267,7 +267,7 @@ test.describe('neighbours', () => {
     }
   })
 
-  test('Tab never leaves the dialog, and every control shows the red focus ring', async ({ page }) => {
+  test('Tab never leaves the dialog, and every control shows a focus ring (red; white inside the edge panels)', async ({ page }) => {
     await page.goto('/__details?kind=work&neighbours=3&blocks=all')
     await expect(page.locator('#scroll')).toHaveAttribute('inert', '')
     const seen = new Set<string>()
@@ -280,14 +280,33 @@ test.describe('neighbours', () => {
           inside: a.closest('[role="dialog"]') !== null,
           name: a.getAttribute('aria-label') || a.textContent?.trim().slice(0, 30) || a.tagName,
           ring: [s.outlineStyle, s.outlineWidth, s.outlineColor],
+          // Wide screens: the neighbours' panels run off the screen, so their ring is white, inside the black panel.
+          edge: a.matches('.sheet-nb') && innerWidth > 800,
         }
       })
       expect(r.inside, `Tab ${i + 1}`).toBe(true)
       seen.add(r.name)
-      expect(r.ring, r.name).toEqual(['solid', '3px', 'rgb(200, 16, 46)'])
+      expect(r.ring, r.name).toEqual(['solid', '3px', r.edge ? 'rgb(255, 255, 255)' : 'rgb(200, 16, 46)'])
     }
     expect([...seen].some((n) => n.startsWith('Next'))).toBe(true)
     expect([...seen].some((n) => n.startsWith('Close'))).toBe(true)
+  })
+
+  test('Close is the first stop in the Tab order (as in plan 1): Tab from the last control wraps to it', async ({
+    page,
+  }) => {
+    await page.goto('/work/acme')
+    await expect(dialog(page).getByRole('heading', { name: 'Acme Corp' })).toBeFocused()
+    const order = await dialog(page).evaluate((d) =>
+      [...d.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])')].map(
+        (el) => el.textContent?.trim() ?? '',
+      ),
+    )
+    expect(order[0]).toBe('Close')
+    await dialog(page).getByRole('link', { name: /^Next/ }).focus()
+    expect(order.at(-1)).toMatch(/^Next/)
+    await page.keyboard.press('Tab')
+    await expect(dialog(page).getByRole('link', { name: 'Close' })).toBeFocused()
   })
 
   test('moving to a neighbour plays one red slash across, hidden from screen readers', async ({ page }) => {
@@ -400,7 +419,13 @@ test.describe('transitions', () => {
     await page.goto('/')
     await page.locator('#open-work-acme').click()
     await expect(page).toHaveURL(/\/work\/acme$/)
-    await page.goBack()
+    // Back in the same task that reads the state, so it is certain the opening was still playing.
+    const pressedDuring = await page.evaluate(() => {
+      const state = document.querySelector('[data-details]')?.getAttribute('data-state')
+      history.back()
+      return state
+    })
+    expect(pressedDuring).toBe('opening')
     await expect(page).toHaveURL(/\/$/)
     await expect(dialog(page)).toHaveCount(0)
     await expect(page.locator('html')).not.toHaveClass(/sheet-open/)
@@ -471,6 +496,8 @@ test.describe('transitions', () => {
     await expect(page.locator('[data-details]')).toHaveAttribute('data-state', 'open')
     await page.keyboard.press('ArrowRight')
     await expect(page).toHaveURL(/\/work\/globex$/)
+    // The neighbour is on screen before Escape (as in details.spec): under load the address can change first.
+    await expect(dialog(page).getByRole('heading', { name: 'Globex' })).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page).toHaveURL(/\/$/)
     await page.waitForTimeout(500)

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { COPY_LABEL, copyText, RESET_MS, shouldIntercept, type CopyState } from '@/lib/copy'
+import { COPY_LABEL, copyText, resetAfter, shouldIntercept, type CopyState } from '@/lib/copy'
 
 const LABELS = Object.values(COPY_LABEL)
 
@@ -9,7 +9,7 @@ const LABELS = Object.values(COPY_LABEL)
  * The email as a wide slanted black button (mockup .mail). It is a real mailto link, so without
  * JavaScript it opens the mail app (and says "Send email"). Once scripts run, a plain click, Enter or
  * Space copies the address instead and says "Copied" for 2 s; where the browser cannot copy, the
- * address is selected and the label asks for Ctrl or Cmd+C. Either way the link's default is stopped
+ * address is selected and the label asks for Ctrl or Cmd+C (for 6 s). Either way the link's default is stopped
  * only because one of those two happened. The same words go to a polite live region (present from the
  * start, empty at rest) so screen readers hear the result.
  *
@@ -51,7 +51,7 @@ export function CopyEmail({ email }: { email: string }) {
     clearTimeout(timer.current)
     timer.current = window.setTimeout(() => {
       if (alive.current) setState('idle')
-    }, RESET_MS)
+    }, resetAfter(result))
   }
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -61,7 +61,7 @@ export function CopyEmail({ email }: { email: string }) {
   }
   // A link answers Enter by itself (as a click); Space would scroll the page, so it copies here.
   const onKeyDown = (e: KeyboardEvent<HTMLAnchorElement>) => {
-    if (e.key !== ' ' || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key !== ' ' || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
     e.preventDefault()
     if (!e.repeat) void copy()
   }

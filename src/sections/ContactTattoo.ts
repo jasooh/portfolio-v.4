@@ -97,10 +97,7 @@ export function startContactTattoo(cv: HTMLCanvasElement, section: HTMLElement) 
 
   // Details make the page behind them inert; an observer of the screen cannot see that.
   const inert = new MutationObserver(run)
-  inert.observe(section.closest('#scroll') ?? document.body, {
-    attributes: true,
-    attributeFilter: ['inert'],
-  })
+  inert.observe(section.closest('#scroll') ?? document.body, { attributes: true, attributeFilter: ['inert'] })
   const phone = matchMedia('(max-width:800px)')
   phone.addEventListener('change', run)
   document.addEventListener('visibilitychange', run)

@@ -19,12 +19,16 @@ function subscribe(change: () => void) {
     for (const q of queries) q.removeEventListener('change', change)
   }
 }
-const wanted = () => matchMedia(FINE).matches && !prefersReducedMotion() && !isPhone()
+// The lens is drawn with backdrop-filter; where a browser has none it would be invisible while the
+// system cursor is hidden, so there the lens is never loaded (shapes.css has the same @supports).
+const LENS_DRAWS = '(backdrop-filter: invert(1)) or (-webkit-backdrop-filter: invert(1))'
+const wanted = () =>
+  matchMedia(FINE).matches && !prefersReducedMotion() && !isPhone() && CSS.supports(LENS_DRAWS)
 // The server cannot know the visitor's mouse: no lens in the server's HTML, so nothing to mismatch,
 // and the chunk is never asked for while the page hydrates.
 const never = () => false
 
-/** Loads the lens cursor on computers with a mouse, motion allowed, wider than a phone. */
+/** Loads the lens cursor on computers with a mouse, motion allowed, wider than a phone, in a browser with backdrop-filter. */
 export function CursorGate() {
   const on = useSyncExternalStore(subscribe, wanted, never)
   return on ? (

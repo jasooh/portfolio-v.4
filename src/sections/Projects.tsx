@@ -9,8 +9,9 @@ import { ProjectSlides } from './ProjectSlides'
 /** Stored text may or may not end in a full stop; the site's lines always do. */
 const sentence = (s: string) => (/[.!?]\s*$/.test(s) ? s : `${s}.`)
 
+// At least 44 px to tap: the padding beyond the words' own room is given back by negative margins.
 const link =
-  'inline-block py-2 font-bold text-(--link) underline decoration-2 underline-offset-[5px] hover:decoration-4'
+  'inline-block -mx-2.5 -my-px px-2.5 py-[9px] font-bold text-(--link) underline decoration-2 underline-offset-[5px] hover:decoration-4'
 
 /**
  * Projects. The markup is a stack of cards, one article per project: its name (a heading, set as a

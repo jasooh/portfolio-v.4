@@ -318,6 +318,29 @@ test.describe('awkward content (test page)', () => {
     })
   }
 
+  for (const len of [12, 20]) {
+    test(`with the web font blocked (the fallback font), a ${len}-character stat value still fits at 375 px`, async ({
+      page,
+    }) => {
+      // The widths in src/lib/poster.ts are League Gothic's; the fallback (Arial, size-adjusted by next/font)
+      // shows until it loads, or for good if it never does.
+      await page.route(/\.woff2$/, (route) => route.abort())
+      await page.setViewportSize({ width: 375, height: 812 })
+      await open(page, `stats=3&value=${len}`)
+      await page.evaluate(() => document.fonts.ready)
+      const loaded = await page.evaluate(() =>
+        [...document.fonts].filter((f) => f.family.replace(/["']/g, '') === 'League Gothic' && f.status === 'loaded')
+          .length,
+      )
+      expect(loaded, 'League Gothic must not have loaded').toBe(0)
+      const [first] = await statBoxes(page)
+      expect(first.valueLeft).toBeGreaterThanOrEqual(0)
+      expect(first.valueRight).toBeLessThanOrEqual(375)
+      expect(first.right).toBeLessThanOrEqual(375)
+      await noSideways(page)
+    })
+  }
+
   test('a very long label wraps inside the section, with no sideways scroll', async ({ page }) => {
     await open(page, 'stats=3&longlabel=1')
     const [first] = await statBoxes(page)

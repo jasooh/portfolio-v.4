@@ -51,7 +51,18 @@ function enhance(cv: HTMLCanvasElement, slugs: string[]) {
   let last = { p: 0, visible: false }
   let alive = true
   // A panel opened by its button while the smooth scroll travels to it: the panels it passes do not open.
+  // The visitor taking over (wheel, touch, a scrolling key) ends it at once: scrolling then picks again.
   let heading = { k: -1, until: 0 }
+  const TAKE_OVER = ['wheel', 'touchstart', 'keydown'] as const
+  const SCROLL_KEYS = /^(Arrow(Up|Down)|Page(Up|Down)|Home|End| )$/
+  function endHeading() {
+    heading = { k: -1, until: 0 }
+    for (const type of TAKE_OVER) removeEventListener(type, onTakeOver)
+  }
+  function onTakeOver(e: Event) {
+    if (e instanceof KeyboardEvent && !SCROLL_KEYS.test(e.key)) return
+    endHeading()
+  }
 
   const set = (el: HTMLElement, v: Record<string, number>) => {
     for (const [name, value] of Object.entries(v)) el.style.setProperty(name, String(value))
@@ -77,7 +88,11 @@ function enhance(cv: HTMLCanvasElement, slugs: string[]) {
     const r = section.getBoundingClientRect()
     scrollTo({ top: scrollTopForPanel(i, n, r.top + scrollY, r.height, innerHeight), behavior: smooth ? 'smooth' : 'instant' })
     // Open it now, not when the scroll arrives, so aria-expanded and Tab to its link are right at once.
-    heading = smooth ? { k: i, until: performance.now() + 1500 } : { k: -1, until: 0 }
+    endHeading()
+    if (smooth) {
+      heading = { k: i, until: performance.now() + 1500 }
+      for (const type of TAKE_OVER) addEventListener(type, onTakeOver, { passive: true })
+    }
     pick(i)
   }
 
@@ -103,7 +118,7 @@ function enhance(cv: HTMLCanvasElement, slugs: string[]) {
   const unsubscribe = subscribeScrub(section, (p, visible) => {
     last = { p, visible }
     const k = openIndexAtScroll(p, n)
-    if (heading.k >= 0 && (k === heading.k || performance.now() > heading.until)) heading.k = -1
+    if (heading.k >= 0 && (k === heading.k || performance.now() > heading.until)) endHeading()
     if (visible && heading.k < 0) pick(k)
     tattoo?.update(p, visible)
   })
@@ -134,6 +149,7 @@ function enhance(cv: HTMLCanvasElement, slugs: string[]) {
       if (idle) cancelIdleCallback(idle)
       clearTimeout(timer)
       unsubscribe()
+      endHeading()
       tattoo?.stop()
       section.removeEventListener('click', onClick)
       section.removeEventListener('pointerover', onOver)

@@ -225,6 +225,60 @@ test.describe('on a computer with a mouse', () => {
     expect(await cursorOf(page, '#probe')).toBe('text')
   })
 
+  test('rests while the mouse is still: no frames after 1.5 s; a move or the page scrolling under it wakes it', async ({
+    page,
+  }) => {
+    // Counts every animation frame the page asks for. Over More nothing else animates (no canvas there).
+    await page.addInitScript(() => {
+      const w = window as unknown as { frames: number }
+      w.frames = 0
+      const raf = window.requestAnimationFrame.bind(window)
+      window.requestAnimationFrame = (cb) => {
+        w.frames++
+        return raf(cb)
+      }
+    })
+    const frames = () => page.evaluate(() => (window as unknown as { frames: number }).frames)
+    await page.goto('/')
+    await expect(cur(page)).toHaveCount(1)
+    await page.locator('#more').evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await page.mouse.move(700, 400)
+    await page.mouse.move(720, 410)
+    await expect(cur(page)).toHaveAttribute('data-in', '')
+    await expect.poll(() => at(page)).toMatch(/^(open|link)$/)
+    // Still for 2 s: the frames have stopped (the lens stays shown where it was).
+    await page.waitForTimeout(2000)
+    const a = await frames()
+    await page.waitForTimeout(1000)
+    expect((await frames()) - a, 'frames asked for in 1 s at rest').toBe(0)
+    await expect(cur(page)).toHaveAttribute('data-in', '')
+    // A move wakes it: it follows at once.
+    await page.mouse.move(600, 300)
+    await expect.poll(() => cur(page).evaluate((el) => el.style.transform)).toContain('600px, 300px')
+    // After another rest, the page scrolling under the still mouse still picks the new section.
+    await page.waitForTimeout(2000)
+    await page.locator('main #contact').evaluate((el) => el.scrollIntoView({ block: 'start', behavior: 'instant' }))
+    await expect.poll(() => at(page)).toMatch(/^(end|link)$/)
+  })
+
+  test('skipped where the browser cannot draw it (no backdrop-filter): the system cursor stays', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const supports = CSS.supports.bind(CSS)
+      CSS.supports = ((...a: [string, string?]) =>
+        /backdrop-filter/.test(a.join(' ')) ? false : supports(...(a as [string]))) as typeof CSS.supports
+    })
+    const scripts = recordScripts(page)
+    await page.goto('/')
+    await page.mouse.move(400, 300)
+    await page.waitForTimeout(800)
+    await expect(cur(page)).toHaveCount(0)
+    expect(await hasCursorAttr(page)).toBe(false)
+    expect(await cursorOf(page, 'header a')).toBe('pointer')
+    expect(await scripts.cursorLoaded()).toBe(false)
+  })
+
   test('links and buttons stay clickable through the lens', async ({ page }) => {
     await page.goto('/')
     await expect(cur(page)).toHaveCount(1)

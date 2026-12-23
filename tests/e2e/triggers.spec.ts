@@ -50,16 +50,36 @@ test('every preset flips to in and ends fully shown', async ({ page }) => {
   await expect.poll(() => page.locator('#slant').evaluate((el) => getComputedStyle(el).clipPath)).toContain('polygon')
 })
 
+/**
+ * Resolves once the browser has delivered an intersection update for `sel` at its current place.
+ * Observers are told in the order they were made, in one task, so by the time this new one hears
+ * about the element, Triggers' observer (made at load) has already been told too.
+ */
+const seenAtRest = (page: Page, sel: string) =>
+  page.evaluate(
+    (s) =>
+      new Promise<number>((done) => {
+        const io = new IntersectionObserver(
+          ([e]) => {
+            io.disconnect()
+            done(e.intersectionRatio)
+          },
+          { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+        )
+        io.observe(document.querySelector(s)!)
+      }),
+    sel,
+  )
+
 test('a 0.9 threshold flips later than the default', async ({ page }) => {
   await open(page)
-  // Half of the element is on screen: enough for 0.3, not for 0.9.
-  await scrollTo(page, '#late', 1)
-  await scrollTo(page, '#late', 0.5 + 0.02)
+  // Half of the element is on screen: enough for 0.3, not for 0.9. (Straight there from below the
+  // screen: on the way it is never more than half shown.)
   await page.evaluate(() => {
     const r = document.querySelector('#late')!.getBoundingClientRect()
     window.scrollTo({ top: scrollY + r.top - innerHeight + r.height * 0.5, behavior: 'instant' })
   })
-  await page.waitForTimeout(150)
+  expect(await seenAtRest(page, '#late')).toBeCloseTo(0.5, 1)
   await expect(page.locator('#late')).toHaveAttribute('data-in', 'false')
   await page.evaluate(() => {
     const r = document.querySelector('#fade')!.getBoundingClientRect()

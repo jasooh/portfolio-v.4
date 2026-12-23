@@ -32,6 +32,10 @@ function shapeStyle(s: LensShape): CSSProperties {
 // Frames between looks at what is under a still pointer: the page can scroll under it, and the
 // lens watches the pointer only (no scroll listener).
 const STILL_CHECK = 8
+// The frames stop after this long with the pointer still and the same section under it. The next
+// pointer move starts them again, and so does the page scrolling under the still pointer: the browser
+// then sends mouseover and mouseout as the elements under it change (the mouseout listener below).
+const REST_MS = 1500
 
 /** Starts following the mouse. Returns a function that stops and gives the system cursor back. */
 function follow(el: HTMLElement): () => void {
@@ -44,6 +48,7 @@ function follow(el: HTMLElement): () => void {
     held = false,
     still = 0,
     raf = 0,
+    lastChange = 0,
     at: LensKey = 'home'
 
   function hide() {
@@ -56,9 +61,16 @@ function follow(el: HTMLElement): () => void {
     delete html.dataset.cursor
   }
 
+  // Starts the frames if they are not running (after a rest, or the first move).
+  function wake() {
+    lastChange = performance.now()
+    if (!raf) raf = requestAnimationFrame(frame)
+  }
+
   // One frame: what is under the pointer (at most once a frame), then the position.
-  function frame() {
+  function frame(now: number) {
     raf = 0
+    if (moved) lastChange = now
     if (moved || ++still >= STILL_CHECK) {
       still = 0
       const under = document.elementFromPoint(x, y)
@@ -67,6 +79,7 @@ function follow(el: HTMLElement): () => void {
       const key = sectionKeyOf(under)
       if (key !== at) {
         at = key
+        lastChange = now
         el.dataset.at = key
         Object.assign(blob.style, shapeStyle(lensShapeAt(key)))
       }
@@ -85,7 +98,8 @@ function follow(el: HTMLElement): () => void {
       html.dataset.cursor = 'lens'
       lensPoint.on = true
     }
-    raf = requestAnimationFrame(frame)
+    // At rest: no frames until something changes (the lens stays where it is, shown).
+    if (now - lastChange < REST_MS) raf = requestAnimationFrame(frame)
   }
 
   // The only pointermove listener: it stores the position, the frame does the rest.
@@ -95,15 +109,18 @@ function follow(el: HTMLElement): () => void {
     y = e.clientY
     held = e.buttons !== 0
     moved = true
-    if (!raf) raf = requestAnimationFrame(frame)
+    wake()
   }
   const onPress = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse') return
     held = e.type === 'pointerdown'
     el.toggleAttribute('data-down', held && shown)
   }
+  // Leaving the window hides the lens; moving onto another element (also when the page scrolls under
+  // a still pointer) wakes the frames, so a new section is picked up after a rest.
   const onOut = (e: MouseEvent) => {
     if (!e.relatedTarget) hide()
+    else if (shown) wake()
   }
   const onVisibility = () => {
     if (document.hidden) hide()

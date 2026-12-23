@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COPY_LABEL, copyText, RESET_MS, shouldIntercept } from '@/lib/copy'
+import { COPY_LABEL, copyText, HINT_MS, RESET_MS, resetAfter, shouldIntercept } from '@/lib/copy'
 
 describe('copyText (the copy email button)', () => {
   it('copies when the clipboard takes the text', async () => {
@@ -29,6 +29,11 @@ describe('labels', () => {
   it('says what happened, in words a person can act on', () => {
     expect(COPY_LABEL).toEqual({ idle: 'Copy email', copied: 'Copied', select: 'Press Ctrl or Cmd+C' })
     expect(RESET_MS).toBe(2000)
+  })
+  it('keeps the copy-by-hand hint up longer than "Copied" (the visitor still has to act on it)', () => {
+    expect(resetAfter('copied')).toBe(RESET_MS)
+    expect(resetAfter('select')).toBe(HINT_MS)
+    expect(HINT_MS).toBe(6000)
   })
 })
 
