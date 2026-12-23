@@ -245,6 +245,49 @@ test('one observer and one scroll listener serve every element', async ({ page }
   expect(fixture.scroll - base.scroll).toBe(0)
 })
 
+test('the home page: exactly one window scroll listener and exactly three IntersectionObservers', async ({ page }) => {
+  // Absolute counts, so a section that adds its own scroll listener or observer fails here. The three
+  // observers, told apart by their options:
+  //  - Triggers: the one shared observer, thresholds 0 to 1 in 21 steps (src/sections/Triggers.tsx),
+  //  - the hero: no options, its own onVisible (NameEnhancer.tsx; the one documented exception),
+  //  - Next's <Link> prefetching: one shared observer with a 200px root margin (inside Next, not ours).
+  // Counted after scrolling the whole page and waiting, so late chunks (the lens and the tattoo on
+  // computers, the contact drawing) are in. The window's only scroll listener is Triggers'; React's own
+  // listeners sit on the document and its root element and are not counted.
+  test.setTimeout(60_000)
+  await page.addInitScript(`
+    window.__io = []; window.__scroll = 0;
+    const IO = window.IntersectionObserver;
+    window.IntersectionObserver = class extends IO {
+      constructor(cb, o) {
+        super(cb, o);
+        const t = o && o.threshold;
+        window.__io.push(!o ? 'none' : Array.isArray(t) && t.length === 21 ? 'steps21' : 'margin ' + (o.rootMargin || ''));
+      }
+    };
+    const add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, ...r) {
+      if (type === 'scroll' && this === window) window.__scroll++;
+      return add.call(this, type, ...r);
+    };
+  `)
+  await page.goto('/')
+  await page.mouse.move(300, 300)
+  await page.waitForTimeout(1500)
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0; y < height; y += 400) {
+    await page.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y)
+    await page.waitForTimeout(40)
+  }
+  await page.waitForTimeout(2500)
+  const got = await page.evaluate(() => {
+    const w = window as unknown as { __io: string[]; __scroll: number }
+    return { io: [...w.__io].sort(), scroll: w.__scroll }
+  })
+  expect(got.scroll).toBe(1)
+  expect(got.io).toEqual(['margin 200px', 'none', 'steps21'])
+})
+
 for (const [id, ms] of [
   ['repeat', 600],
   ['slow', 1200],

@@ -17,7 +17,15 @@ const esc = (c: string) => (c === '<' ? '&lt;' : c === '&' ? '&amp;' : c === '>'
 
 type Cell = { x: number; y: number; j: number; tone: number; ch: string; bit: string; at: number }
 
-/** The hero's moving parts: the lily drawn in characters, the strip entrance and the decoding phrase line. */
+/**
+ * The hero's moving parts: the lily drawn in characters, the strip entrance and the decoding phrase line.
+ *
+ * The one exception to "Triggers is the only code that watches the scroll" (docs/HANDOFF.md): the hero
+ * predates the shared triggers and keeps its own IntersectionObserver (onVisible, to run its frame loop
+ * only while on screen) and sets the name's --p from scrollY inside that loop, which runs anyway for the
+ * lily. It adds no scroll listener. The home page's observer count test (tests/e2e/triggers.spec.ts)
+ * counts this observer; do not copy the pattern into other sections.
+ */
 export function NameEnhancer({ phrases }: { phrases: string[] }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const strip = useRef<HTMLDivElement>(null)
