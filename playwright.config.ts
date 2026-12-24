@@ -11,6 +11,8 @@ export const SPARSE = 'http://localhost:3101'
 // Port 3103 serves a fixture whose More has only the commits chart (its own build folder), for the
 // test that the section and its band still show.
 export const COMMITS_ONLY = 'http://localhost:3103'
+// Each server is built with NEXT_PUBLIC_SITE_URL set to its own address, so canonical links, preview
+// pictures and the sitemap point at it.
 // Port 3102 serves `next dev` (own build folder) for the one test that needs development-only
 // warnings: React reports hydration mismatches in words only in development.
 export const DEV = 'http://localhost:3102'
@@ -74,7 +76,7 @@ export default defineConfig({
       timeout: 600_000,
       stdout: 'pipe',
       stderr: 'pipe',
-      env: base,
+      env: { ...base, NEXT_PUBLIC_SITE_URL: FULL },
     },
     {
       command: 'npm run build && npx next start -p 3101',
@@ -83,7 +85,7 @@ export default defineConfig({
       timeout: 600_000,
       stdout: 'pipe',
       stderr: 'pipe',
-      env: { ...base, FIXTURE_VARIANT: 'sparse', NEXT_DIST_DIR: '.next-sparse' },
+      env: { ...base, NEXT_PUBLIC_SITE_URL: SPARSE, FIXTURE_VARIANT: 'sparse', NEXT_DIST_DIR: '.next-sparse' },
     },
     {
       command: 'npm run build && npx next start -p 3103',
@@ -92,7 +94,7 @@ export default defineConfig({
       timeout: 600_000,
       stdout: 'pipe',
       stderr: 'pipe',
-      env: { ...base, FIXTURE_VARIANT: 'commits-only', NEXT_DIST_DIR: '.next-commits' },
+      env: { ...base, NEXT_PUBLIC_SITE_URL: COMMITS_ONLY, FIXTURE_VARIANT: 'commits-only', NEXT_DIST_DIR: '.next-commits' },
     },
     {
       command: 'npx next dev -p 3102',
@@ -101,7 +103,7 @@ export default defineConfig({
       timeout: 600_000,
       stdout: 'pipe',
       stderr: 'pipe',
-      env: { ...base, NEXT_DIST_DIR: '.next-dev-e2e' },
+      env: { ...base, NEXT_PUBLIC_SITE_URL: DEV, NEXT_DIST_DIR: '.next-dev-e2e' },
     },
   ],
 })

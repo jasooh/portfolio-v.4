@@ -102,7 +102,17 @@ const fullMore: More = {
 
 const fullResumeUrl = 'https://cdn.sanity.io/files/fixture/development/resume.pdf'
 
-export const jobs: Job[] = sparse ? fullJobs.slice(0, 1) : fullJobs
+// FIXTURE_VARIANT=commits-only also carries the link-preview edge cases (tests/e2e/seo.spec.ts): the
+// newest role contains </script> (it must stay inside the JSON-LD), and Globex has a very long name, no
+// picture and a summary of exactly 120 characters.
+export const LONG_SUMMARY =
+  'Summer work at Globex on the billing tools, the internal dashboards and the slow nightly reports, with a team of twelve.'
+const edgeJobs: Job[] = [
+  { ...fullJobs[0], role: 'Developer </script><script>window.__ldEscaped = true</script>' },
+  { ...fullJobs[1], company: 'Globex International Holdings and Partners Incorporated Limited', summary: LONG_SUMMARY },
+]
+
+export const jobs: Job[] = sparse ? fullJobs.slice(0, 1) : commitsOnly ? edgeJobs : fullJobs
 export const projects: Project[] = sparse ? [] : fullProjects
 export const site: SiteInfo = sparse ? { ...fullSite, hasResume: false } : fullSite
 export const more: More = sparse
@@ -111,6 +121,16 @@ export const more: More = sparse
     ? { blurb: null, stats: [], stack: [], showCommits: true, showSpotify: false }
     : fullMore
 export const resumeUrl: string | null = sparse ? null : fullResumeUrl
+
+// Last update times (Sanity's _updatedAt) for the sitemap, by slug, plus the site and more documents.
+export const updatedAt: Record<string, string> = {
+  site: '2026-12-19T10:00:00Z',
+  more: '2026-12-01T00:00:00Z',
+  acme: '2026-12-18T15:00:00Z',
+  globex: '2026-11-02T08:00:00Z',
+  'first-project': '2026-12-20T09:30:00Z',
+  'second-project': '2026-10-11T12:45:00Z',
+}
 
 // Picture blocks already have the shape content.ts gives them (see toBody there).
 const extras = (alt: string): PortableTextBlock[] =>

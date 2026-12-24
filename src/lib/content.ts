@@ -4,7 +4,7 @@ import type { PortableTextBlock } from 'sanity'
 import { client, getDraftClient } from '@/sanity/client'
 import { currentlyLine, monthOf, newestFirst } from './dates'
 import { isFixtureBuild as useFixture } from './fixture'
-import { tagsFor } from './tags'
+import { ALL_TAGS, tagsFor } from './tags'
 import type { Job, More, Picture, Project, SiteInfo } from './types'
 
 export { ALL_TAGS, tagsFor } from './tags'
@@ -25,6 +25,11 @@ const JOB_DETAILS_QUERY = `*[_type == "job" && slug.current == $slug][0]{${JOB},
 const PROJECT_DETAILS_QUERY = `*[_type == "project" && slug.current == $slug][0]{${PROJECT}, ${BODY}}`
 const SITE_QUERY = `*[_type == "site" && _id == "site"][0]{name, phrases, status, currently, email, github, linkedin, webring, "resumeUrl": resume.asset->url, searchTitle, searchDescription}`
 const MORE_QUERY = `*[_type == "more" && _id == "more"][0]{blurb, stats, stack, showCommits, showSpotify}`
+// The sitemap: the same jobs and projects the pages list (published only), with their update times.
+const SITEMAP_QUERY = `{
+  "docs": *[_type in ["job", "project"] && defined(slug.current)] | order(orderRank){_type, "slug": slug.current, start, end, _updatedAt},
+  "home": *[_id in ["site", "more"]]._updatedAt
+}`
 
 // ---- Reading -----------------------------------------------------------------------------
 
@@ -208,6 +213,48 @@ export const getMore = cache(async (): Promise<More> => {
 export const getResumeUrl = cache(async (): Promise<string | null> => {
   if (useFixture()) return (await loadFixture()).resumeUrl
   return text((await getSiteRaw())?.resumeUrl)
+})
+
+export type SitemapEntry = { path: string; updatedAt: string | null }
+
+const isoOrNull = (v: unknown): string | null => {
+  const t = typeof v === 'string' ? Date.parse(v) : NaN
+  return Number.isNaN(t) ? null : new Date(t).toISOString()
+}
+const latest = (times: (string | null)[]): string | null =>
+  times.reduce<string | null>((a, b) => (b !== null && (a === null || b > a) ? b : a), null)
+
+/**
+ * Every published address with its last update: "/" first (the newest change to anything it shows),
+ * then jobs newest first and projects in their order, as on the page.
+ */
+export const getSitemapEntries = cache(async (): Promise<SitemapEntry[]> => {
+  let jobs: { slug: string; updatedAt: string | null }[]
+  let projects: { slug: string; updatedAt: string | null }[]
+  let home: (string | null)[]
+  if (useFixture()) {
+    const fx = await loadFixture()
+    const at = (slug: string) => isoOrNull(fx.updatedAt[slug])
+    jobs = newestFirst(fx.jobs).map((j) => ({ slug: j.slug, updatedAt: at(j.slug) }))
+    projects = fx.projects.map((p) => ({ slug: p.slug, updatedAt: at(p.slug) }))
+    home = [at('site'), at('more')]
+  } else {
+    type RawDoc = { _type?: string; slug?: string; start?: string; end?: string | null; _updatedAt?: string }
+    const raw = await read<{ docs?: RawDoc[] | null; home?: unknown[] | null } | null>(SITEMAP_QUERY, {}, ALL_TAGS)
+    const docs = asArray(raw?.docs).filter((d) => text(d.slug) !== null)
+    const toEntry = (d: RawDoc) => ({ slug: String(d.slug), updatedAt: isoOrNull(d._updatedAt) })
+    jobs = newestFirst(
+      docs.filter((d) => d._type === 'job').map((d) => ({ ...d, start: String(d.start ?? ''), end: text(d.end) })),
+    ).map(toEntry)
+    projects = docs.filter((d) => d._type === 'project').map(toEntry)
+    home = asArray(raw?.home).map(isoOrNull)
+  }
+  const all = [...jobs, ...projects].map((e) => e.updatedAt)
+  return [
+    { path: '/', updatedAt: latest([...home, ...all]) },
+    ...jobs.map((j) => ({ path: `/work/${j.slug}`, updatedAt: j.updatedAt })),
+    ...projects.map((p) => ({ path: `/projects/${p.slug}`, updatedAt: p.updatedAt })),
+  ]
 })
 
 // ---- Pages for one job or project. `draft` is true only in draft mode. -------------------

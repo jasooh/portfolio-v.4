@@ -32,6 +32,14 @@ function makeFake(who: string, defaultPerspective: string) {
         const base = d._id.replace(/^drafts\./, '')
         if (!byBase.has(base) || isDraft) byBase.set(base, { ...d, _id: base })
       }
+      // The sitemap's one query: published jobs and projects, and the site and more update times.
+      if (query.includes('"docs":')) {
+        const all = [...byBase.values()]
+        return {
+          docs: all.filter((d) => d._type === 'job' || d._type === 'project').sort((a, b) => String(a.orderRank).localeCompare(String(b.orderRank))),
+          home: all.filter((d) => d._id === 'site' || d._id === 'more').map((d) => d._updatedAt ?? null),
+        }
+      }
       const type = /_type == "(\w+)"/.exec(query)?.[1]
       let rows = [...byBase.values()].filter((d) => d._type === type)
       if (query.includes('$slug')) rows = rows.filter((d) => d.slug === params.slug)
@@ -292,6 +300,33 @@ describe('getMore', () => {
     expect(more.stack).toEqual([{ group: 'Web', items: ['TS'] }])
     expect(more.stats).toEqual([{ value: '1', label: 'a' }])
     expect(more.showCommits).toBe(true)
+  })
+})
+
+describe('getSitemapEntries', () => {
+  it('lists home, then published jobs newest first, then projects in order, with update times', async () => {
+    state.docs = [
+      job({ _id: 'old', slug: 'old', start: '2019-01', _updatedAt: '2026-01-05T10:00:00Z' }),
+      job({ _id: 'new', slug: 'new', start: '2024-01', end: null, _updatedAt: '2026-03-01T10:00:00Z' }),
+      job({ _id: 'drafts.hidden', slug: 'hidden', _updatedAt: '2026-12-01T00:00:00Z' }),
+      job({ _id: 'noslug', slug: undefined, _updatedAt: '2026-12-02T00:00:00Z' }),
+      { _id: 'p2', _type: 'project', slug: 'second', orderRank: 'b', _updatedAt: 'not a date' },
+      { _id: 'p1', _type: 'project', slug: 'first', orderRank: 'a', _updatedAt: '2026-02-01T00:00:00Z' },
+      { _id: 'site', _type: 'site', _updatedAt: '2026-04-01T00:00:00Z' },
+      { _id: 'more', _type: 'more', _updatedAt: '2025-01-01T00:00:00Z' },
+    ]
+    expect(await content.getSitemapEntries()).toEqual([
+      { path: '/', updatedAt: '2026-04-01T00:00:00.000Z' },
+      { path: '/work/new', updatedAt: '2026-03-01T10:00:00.000Z' },
+      { path: '/work/old', updatedAt: '2026-01-05T10:00:00.000Z' },
+      { path: '/projects/first', updatedAt: '2026-02-01T00:00:00.000Z' },
+      { path: '/projects/second', updatedAt: null },
+    ])
+    expect(state.calls.at(-1)!.options).toMatchObject({ perspective: 'published', next: { tags: content.ALL_TAGS } })
+  })
+
+  it('still lists home with nothing published', async () => {
+    expect(await content.getSitemapEntries()).toEqual([{ path: '/', updatedAt: null }])
   })
 })
 

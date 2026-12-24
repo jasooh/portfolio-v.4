@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { getJobs, getMore, getProjects, getSite } from '@/lib/content'
+import { homeTitle, siteUrl } from '@/lib/seo'
 import { getCommits, getSongs } from '@/lib/services'
 import { Analytics } from '@/sections/Analytics'
 import { Band } from '@/sections/Band'
@@ -21,10 +22,13 @@ const HEAD_SCRIPT = `var d=document.documentElement;d.classList.add('js');try{if
 // The "currently" line and future jobs change with the calendar, so rebuild every six hours.
 export const revalidate = 21600
 
+// Defaults for every page; "/", jobs and projects set their own title, description, canonical address
+// and preview (pageMetadata in src/lib/seo.ts). metadataBase makes those addresses absolute.
 export async function generateMetadata(): Promise<Metadata> {
   const site = await getSite()
-  const title = site.searchTitle || site.name || 'Portfolio'
+  const title = homeTitle(site)
   return {
+    metadataBase: siteUrl(),
     title: { default: title, template: `%s | ${site.name || title}` },
     description: site.searchDescription || undefined,
   }

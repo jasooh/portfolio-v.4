@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { getJobDetails, getJobs } from '@/lib/content'
+import { getJobDetails, getJobs, getSite } from '@/lib/content'
 import { neighbours } from '@/lib/neighbours'
+import { fullTitle, homeDescription, jobTitle, pageDescription, pageMetadata } from '@/lib/seo'
 import type { Job } from '@/lib/types'
 import { JobDetails, neighbourLink } from '@/sections/DetailsContent'
 
@@ -17,9 +18,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const { isEnabled } = await draftMode()
-  const found = await getJobDetails(slug, isEnabled)
+  const [found, site] = await Promise.all([getJobDetails(slug, isEnabled), getSite()])
   if (!found) return { title: 'Page not found' }
-  return { title: `${found.job.company}: ${found.job.role}`, description: found.job.summary || undefined }
+  const { job } = found
+  return pageMetadata({
+    title: fullTitle(jobTitle(job), site.name),
+    description: pageDescription(job.summary, homeDescription(site)),
+    path: `/work/${job.slug}`,
+    siteName: site.name,
+  })
 }
 
 export default async function JobPage({ params }: Props) {

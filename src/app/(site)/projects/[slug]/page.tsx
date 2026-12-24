@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { draftMode } from 'next/headers'
 import { notFound } from 'next/navigation'
-import { getProjectDetails, getProjects } from '@/lib/content'
+import { getProjectDetails, getProjects, getSite } from '@/lib/content'
 import { neighbours } from '@/lib/neighbours'
+import { fullTitle, homeDescription, pageDescription, pageMetadata, projectTitle } from '@/lib/seo'
 import type { Project } from '@/lib/types'
 import { ProjectDetails, neighbourLink } from '@/sections/DetailsContent'
 
@@ -17,9 +18,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const { isEnabled } = await draftMode()
-  const found = await getProjectDetails(slug, isEnabled)
+  const [found, site] = await Promise.all([getProjectDetails(slug, isEnabled), getSite()])
   if (!found) return { title: 'Page not found' }
-  return { title: found.project.name, description: found.project.summary || undefined }
+  const { project } = found
+  return pageMetadata({
+    title: fullTitle(projectTitle(project), site.name),
+    description: pageDescription(project.summary, homeDescription(site)),
+    path: `/projects/${project.slug}`,
+    siteName: site.name,
+  })
 }
 
 export default async function ProjectPage({ params }: Props) {
