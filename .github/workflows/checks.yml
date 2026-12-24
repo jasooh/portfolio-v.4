@@ -1,11 +1,18 @@
 name: Checks
 
-# Every push to dev or main, and every pull request. No secrets are used here: the browser suite
+# Every push to dev or main, and every pull request into main (a pull request from dev is already
+# checked by its pushes; this avoids running twice). No secrets are used here: the browser suite
 # builds the site from made-up content (tests/fixtures) with dummy settings (playwright.config.ts).
 on:
   push:
     branches: [dev, main]
   pull_request:
+    branches: [main]
+
+# A newer push to the same branch (or pull request) cancels the run it makes out of date.
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 # Read the code only; this workflow writes nothing back to GitHub.
 permissions:
@@ -14,6 +21,8 @@ permissions:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    # Four production builds plus the suite take about 18 minutes; this stops a stuck run.
+    timeout-minutes: 45
     steps:
       # Actions are pinned to a commit (the tag can be moved; a commit cannot). The comment says which release.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -30,3 +39,14 @@ jobs:
       # On CI a failed test is tried once more; one that passes only then is listed as "flaky" in the
       # log's summary (list reporter) and in the run's annotations (github reporter). See playwright.config.ts.
       - run: npm run test:e2e
+      # When the suite fails: the HTML report and the traces of retried tests (recorded on the retry only,
+      # to keep them small), under Artifacts on the run's page for 7 days. Open a trace at trace.playwright.dev.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

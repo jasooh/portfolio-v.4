@@ -35,6 +35,39 @@ test.describe('Escape always closes the details', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
+  // Not tested here: Escape after a move that never arrives (its data request hangs). That Escape is
+  // lost today (Details.tsx keeps it for the sheet that would arrive; nothing arrives), so a second
+  // Escape is needed after 3 s. Found in plan 3 Task 9; left for Justin to decide (see docs/HANDOFF.md).
+
+  // An arrow pressed after Escape, while the move is still on its way, does not undo the close.
+  test('Escape, then an arrow the other way before the move arrives', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#open-work-acme').click()
+    await expect(page).toHaveURL(/\/work\/acme$/)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('ArrowLeft')
+    await expect(page).toHaveURL(/\/$/, { timeout: 10_000 })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.waitForTimeout(1000)
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('Escape, then the same arrow again before the move arrives', async ({ page }) => {
+    await page.goto('/')
+    await page.locator('#open-work-acme').click()
+    await expect(page).toHaveURL(/\/work\/acme$/)
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('ArrowRight')
+    await expect(page).toHaveURL(/\/$/, { timeout: 10_000 })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.waitForTimeout(1000)
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
   test('during the opening; a second Escape while closing does nothing more', async ({ page }) => {
     await page.goto('/')
     await page.locator('#open-work-acme').click()

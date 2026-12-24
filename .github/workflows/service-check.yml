@@ -1,0 +1,44 @@
+name: Service check
+
+# Every Monday, asks the live site whether the Spotify song and the GitHub commits chart still show.
+# A failed run means one of them stopped (GitHub then emails Justin, as for a failed backup).
+#
+# What it checks (scripts/service-check.ts, tested in tests/unit/service-check.test.ts):
+#  - the home page answers;
+#  - if the commits chart is switched on in the Studio, the home page has the chart's `data-commits`
+#    attribute (src/sections/Commits.tsx);
+#  - if the Spotify song is switched on, `/api/song` is JSON with a current song. It is also empty when
+#    nothing was played for 30 days, so a month without Spotify fails it too.
+# Why it reads the switches from Sanity: the home page alone cannot tell "switched off in the Studio"
+# from "GitHub or Spotify stopped answering"; both leave the block out. So it reads showCommits and
+# showSpotify from the published More document, from Sanity's public CDN with no token (as the site
+# does), and skips a block that is switched off.
+#
+# Nothing secret is used. It reads three repository variables (Settings, Secrets and variables, Actions,
+# Variables): SITE_URL (the live address, set by Justin after launch), and SANITY_PROJECT_ID and
+# SANITY_DATASET (already there for the backups). Until SITE_URL is set every run passes with a
+# "SKIP" line. Scheduled runs only start from the main branch, and GitHub pauses them after 60 days
+# without activity in the repo. Start by hand from the Actions tab to test.
+on:
+  schedule:
+    - cron: '0 10 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ vars.SANITY_DATASET }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      # Plain Node runs the TypeScript file itself; it imports nothing outside Node, so no `npm ci`.
+      - run: node scripts/service-check.ts

@@ -10,8 +10,15 @@ const phone = () => test.info().project.name === 'phone'
 
 // Reading text is at least 16 px on a phone. These labels keep the mockup's smaller sizes (the mockup
 // decides looks): the menu (15 px), the badges (15.5 px), code (15 px), picture captions (15 px) and the
-// neighbours' names in the details bar (13 px, two lines at most).
-const MOCKUP_LABELS = 'nav[aria-label="Main"], a[href="#top"], ul[aria-label] > li, pre, figcaption, .sheet-nb'
+// neighbours' names in the details bar (13 px, two lines at most). Each label has its own floor, so a
+// label shrunk below its mockup size fails. `ul[aria-label] > li` also matches the More stats and the
+// details' links, which are 16 px or more and never reach this rule.
+const MOCKUP_LABELS: [selector: string, minPx: number][] = [
+  ['nav[aria-label="Main"], a[href="#top"]', 15],
+  ['ul[aria-label] > li', 15.5],
+  ['pre, figcaption', 15],
+  ['.sheet-nb', 13],
+]
 
 /** Counts every animation frame the page asks for, from its first script on. */
 async function countFrames(page: Page) {
@@ -228,9 +235,9 @@ test.describe('on a phone (375 x 812)', () => {
           )
           .filter((el) => Number.parseFloat(getComputedStyle(el).fontSize) < 16)
           .filter((el) => {
-            const label = el.closest(labels)
+            const rule = labels.find(([selector]) => el.closest(selector))
             // A label at its mockup size is fine; any smaller is not.
-            return !label || Number.parseFloat(getComputedStyle(el).fontSize) < 13
+            return !rule || Number.parseFloat(getComputedStyle(el).fontSize) < rule[1] - 0.01
           })
           .map((el) => `${el.tagName.toLowerCase()} "${(el.textContent ?? '').trim().slice(0, 30)}" ${getComputedStyle(el).fontSize}`)
         const box = document.querySelector('[data-sheet-page]')

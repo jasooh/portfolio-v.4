@@ -38,7 +38,10 @@ export default defineConfig({
   // the list reporter names every flaky test in its summary and github marks it in the run.
   retries: process.env.CI ? 1 : 0,
   workers: process.env.CI ? 1 : undefined,
-  reporter: process.env.CI ? [['github'], ['list']] : 'list',
+  // On CI also an HTML report (playwright-report/), which checks.yml uploads only when the suite fails.
+  reporter: process.env.CI ? [['github'], ['list'], ['html', { open: 'never' }]] : 'list',
+  // A trace only for a test's retry (CI only, since only CI retries): it keeps the upload small, and a
+  // test that fails twice has its trace in test-results/ and in the report.
   use: { baseURL: FULL, trace: 'on-first-retry', launchOptions: { executablePath } },
   projects: [
     {
