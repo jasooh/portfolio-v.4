@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { getJobs, getMore, getProjects, getSite } from '@/lib/content'
 import { getCommits, getSongs } from '@/lib/services'
+import { Analytics } from '@/sections/Analytics'
 import { Band } from '@/sections/Band'
 import { Contact, hasContact } from '@/sections/Contact'
 import { CursorGate } from '@/sections/CursorGate'
@@ -77,6 +78,8 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         </Scroll>
         {/* The lens cursor: decided in the browser after load (mouse, motion, width), outside #scroll so open details never make it inert. */}
         <CursorGate />
+        {/* Visitor counts: the production deployment only (never previews, fixture builds or /studio, which has its own layout). */}
+        <Analytics />
       </body>
     </html>
   )
