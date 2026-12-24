@@ -1201,6 +1201,80 @@ h2 {
   }
 }
 
+/* ---- Spotify (Song.tsx, SongLive.tsx, mockup .song, .now and .before, lines 182 to 184 and 195). Every rule is the plain form too; nothing here moves. ---- */
+
+/* Three columns on one centred row: the cover (a quarter of the screen), the song, the earlier songs. Without a cover the song takes the first column. minmax(0, …) lets a long word wrap inside its column instead of widening it. */
+.song {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 25vw) minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 4vw;
+  align-items: center;
+}
+.song[data-nocover] {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+/* SongLive's two markers, invisible and out of the layout (Triggers reveals each as soon as any of it shows): "near" from one screen above the block to its foot (the refresh starts there; it covers the block too, so a jump straight to it counts), "here" the block alone (a refresh waits while it shows). */
+.song-near,
+.song-here {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  pointer-events: none;
+}
+.song-near {
+  top: -100svh;
+}
+.song-here {
+  top: 0;
+}
+/* The cover: square, cut by the page's slant on both sides (the mockup's polygon, 19.4% = tan 11° of the height). The link around it is the picture's own size. */
+.song-cover {
+  display: block;
+}
+.song-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  clip-path: polygon(19.4% 0, 100% 0, 80.6% 100%, 0 100%);
+}
+/* The song's column measures itself, so the "when" line can keep the room the "ago" words will need. */
+.song-now {
+  container-type: inline-size;
+}
+.song-when {
+  font-size: 18px;
+}
+/* With scripts the line gains ", 59 minutes ago" after hydration. Its longest wording, "last played on spotify, 59 minutes ago.", is 319px wide at 18px; where the column is narrower than that and a little room, two lines are kept from the start, so the words never push the title down. */
+@container (max-width: 330px) {
+  .js .song-when {
+    min-height: 2lh;
+  }
+}
+/* The title in the wide font (mockup .now h3), balanced over its lines. */
+.song-title {
+  font-size: clamp(28px, 3.9vw, 66px);
+  margin: 12px 0 10px;
+  text-wrap: balance;
+}
+/* Phones: one column, the cover 72% of the screen wide (the mockup's 72vw), 28px between the parts. The [data-nocover] form is named too, or its two columns would win. */
+@media (max-width: 800px) {
+  .song,
+  .song[data-nocover] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .song-cover {
+    width: 72vw;
+  }
+  .song-before {
+    margin-top: 10px;
+  }
+}
+
 /* ---- Contact (Contact.tsx, CopyEmail.tsx, mockup .end and .mail, lines 184 to 189 and 196). ---- */
 
 /* The email button leans at the page's slant (a transform utilities cannot name by the shared angle); its red hover layer sits under the words. */

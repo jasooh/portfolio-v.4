@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isFixtureBuild } from '@/lib/fixture'
-import { getCommits } from '@/lib/services'
-import type { Commits } from '@/lib/services-types'
+import { getCommits, getSongs } from '@/lib/services'
+import type { Commits, Songs } from '@/lib/services-types'
 import type { More as MoreData } from '@/lib/types'
 import { More } from '@/sections/More'
 
@@ -14,7 +14,12 @@ import { More } from '@/sections/More'
 // off; ?commits=1 (switched on, the fixture commits), commits=off (switched off, data there),
 // commits=none (switched on, no data), &empty=1 (the week of 6 December has none), &early=1 (the
 // busiest week, 80 on 5 July, is one phones leave out), &peak=last|second (the last or second-to-last
-// week is the busiest, 61; with &big=1, 246), &github=0 (no GitHub address for the link). The folder is "%5F%5Fmore" because a folder
+// week is the busiest, 61; with &big=1, 246), &github=0 (no GitHub address for the link). Spotify
+// (tests/e2e/song.spec.ts): by default off; ?songs=1 (switched on, the fixture songs), songs=off
+// (switched off, data there), songs=none (switched on, no data), songs=empty (switched on, no current
+// song), songs=nocover (the current song has no cover), songs=long (a 60-character title with no
+// spaces, a very long artist, long earlier songs), &before=0..4 (how many earlier songs), &top=1 (no
+// space above More, so the block can be on the first screen). The folder is "%5F%5Fmore" because a folder
 // starting with an underscore is private to Next. Read per request, so a normal build is a 404.
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { robots: { index: false, follow: false } }
@@ -66,6 +71,26 @@ async function commitsFor(q: Record<string, string | undefined>): Promise<Commit
   return { ...commits, weeks: commits.weeks.map((w) => (w.start in set ? { ...w, total: set[w.start] } : w)) }
 }
 
+const LONG_TITLE = 'Supercalifragilisticexpialidociousandthensomemoreletteruntil' // 60 characters, no spaces
+const LONG_ARTIST =
+  'The Extraordinarily Long Named Orchestra and Choir of Somewhere Far Away, Featuring Everybody Else Who Was There That Night'
+
+/** The songs passed to More: the fixture's, none, none current, or the fixture's changed by the switches. */
+async function songsFor(q: Record<string, string | undefined>): Promise<Songs | null> {
+  if (q.songs === 'none') return null
+  const songs = await getSongs()
+  if (!songs?.current) return songs
+  if (q.songs === 'empty') return { current: null, before: songs.before }
+  let { current, before } = songs
+  if (q.songs === 'nocover') current = { ...current, cover: null }
+  if (q.songs === 'long') {
+    current = { ...current, title: LONG_TITLE, artist: LONG_ARTIST }
+    before = before.map((s, i) => ({ ...s, title: i === 0 ? LONG_TITLE : `${s.title} ${s.title} ${s.title}`, artist: LONG_ARTIST }))
+  }
+  if (q.before !== undefined) before = before.slice(0, Math.min(4, Math.max(0, Number(q.before) || 0)))
+  return { current, before }
+}
+
 function more(q: Record<string, string | undefined>): MoreData {
   const n = q.stats === undefined ? 6 : Math.min(8, Math.max(0, Number(q.stats) || 0))
   const stats = STATS.slice(0, n).map((s) => ({ ...s }))
@@ -79,7 +104,7 @@ function more(q: Record<string, string | undefined>): MoreData {
     stats,
     stack,
     showCommits: q.commits === '1' || q.commits === 'none',
-    showSpotify: false,
+    showSpotify: q.songs !== undefined && q.songs !== 'off',
   }
 }
 
@@ -90,13 +115,13 @@ export default async function MoreFixture({
 }) {
   if (!isFixtureBuild()) notFound()
   const q = await searchParams
-  const commits = await commitsFor(q)
+  const [commits, songs] = await Promise.all([commitsFor(q), songsFor(q)])
   return (
     <div id="fx" className="bg-paper">
       {/* The home page behind it is not part of this test. */}
       <style>{'#scroll{display:none}'}</style>
-      <div className="h-[30vh]" />
-      <More more={more(q)} commits={commits} github={q.github === '0' ? null : GITHUB} />
+      {q.top !== '1' && <div className="h-[30vh]" />}
+      <More more={more(q)} commits={commits} songs={songs} github={q.github === '0' ? null : GITHUB} />
       <div className="h-screen" />
     </div>
   )

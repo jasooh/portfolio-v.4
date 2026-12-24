@@ -134,3 +134,45 @@ export function emitScrub(el: Element, p: number, visible: boolean): void {
 export function scrubSubscribers(el: Element): number {
   return scrubListeners.get(el)?.size ?? 0
 }
+
+/**
+ * Reveal state for code that needs it (the Spotify block refreshes when its marker is revealed).
+ * Triggers calls `emitReveal` whenever it sets an element's data-in, on registering it too. Unlike
+ * scrub progress this also runs under reduced motion (reveals are tracked then, only without the
+ * movement), so code that waits for an element to come near the screen works for every visitor.
+ */
+export type RevealListener = (shown: boolean) => void
+
+const revealListeners = new Map<Element, Set<RevealListener>>()
+const revealLatest = new WeakMap<Element, boolean>()
+
+/**
+ * Calls `cb` whenever the reveal state (data-in) of `el` changes. A subscriber that joins while `el`
+ * is revealed gets `true` at once. Returns the unsubscribe function (safe to call twice).
+ */
+export function subscribeReveal(el: Element, cb: RevealListener): () => void {
+  let set = revealListeners.get(el)
+  if (!set) revealListeners.set(el, (set = new Set()))
+  set.add(cb)
+  if (revealLatest.get(el)) cb(true)
+  return () => {
+    const s = revealListeners.get(el)
+    if (!s) return
+    s.delete(cb)
+    if (s.size === 0) revealListeners.delete(el)
+  }
+}
+
+/** For Triggers only: `el`'s data-in is now `shown`. Repeats of the same state are not passed on. */
+export function emitReveal(el: Element, shown: boolean): void {
+  const was = revealLatest.get(el)
+  revealLatest.set(el, shown)
+  if (was === shown) return
+  const set = revealListeners.get(el)
+  if (set) for (const cb of [...set]) cb(shown)
+}
+
+/** How many subscribers `el` has (for tests). */
+export function revealSubscribers(el: Element): number {
+  return revealListeners.get(el)?.size ?? 0
+}

@@ -4,6 +4,7 @@ import { fetchCalendar } from './github'
 import { sampleCommits, sampleSongs } from './sample'
 import { cachedService } from './service'
 import type { Commits, SERVICE_TAGS, Songs } from './services-types'
+import { recentSongs } from './songs'
 import { hasSpotify, isSongs, loadSongs } from './spotify'
 
 // Outside services as plain data for the sections (plan 3). Each reader picks, per call:
@@ -50,9 +51,12 @@ const readSpotify = cachedService<Songs>(SONGS_TAG, () => loadSongs(process.env,
   isValid: isSongs,
 })
 
-/** The last played Spotify songs, or null when the block should hide. Never throws. */
+/** The last played Spotify songs, or null when the block should hide. Never throws. A live copy whose
+ * last play is more than SONG_MAX_AGE_DAYS old also gives null (after a revoked login the data cache
+ * keeps the last good copy forever); the made-up fixture and sample songs have fixed dates and are left
+ * alone. */
 export async function getSongs(): Promise<Songs | null> {
   if (isFixtureBuild()) return (await loadFixture()).songs
   if (!hasSpotify()) return isProduction() ? null : sampleSongs
-  return readSpotify()
+  return recentSongs(await readSpotify(), Date.now())
 }

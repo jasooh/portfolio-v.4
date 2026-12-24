@@ -7,6 +7,7 @@ import {
   clampDelay,
   clampThreshold,
   dropFromGroups,
+  emitReveal,
   emitScrub,
   FRAME_MS,
   nextIn,
@@ -90,8 +91,16 @@ export function Triggers() {
       s.applied = s.want
       s.at = performance.now()
       s.ms = delay + play
-      if (delay) s.delayTimer = window.setTimeout(() => (el.dataset.in = 'true'), delay)
-      else el.dataset.in = String(s.want)
+      // Each change is also passed to code that subscribed with subscribeReveal (see triggers.ts).
+      if (delay)
+        s.delayTimer = window.setTimeout(() => {
+          el.dataset.in = 'true'
+          emitReveal(el, true)
+        }, delay)
+      else {
+        el.dataset.in = String(s.want)
+        emitReveal(el, s.want)
+      }
       // The timer is also the hard stop: a lock can never outlive delay + duration.
       s.timer = window.setTimeout(() => {
         if (s.want !== s.applied) flip(el, s)
@@ -138,6 +147,7 @@ export function Triggers() {
         const vh = innerHeight
         const on = fits(r.bottom > 0 && r.top < vh, Math.min(r.bottom, vh) - Math.max(r.top, 0), r.height, vh, clampThreshold(el.dataset.threshold))
         el.dataset.in = String(on)
+        emitReveal(el, on)
         reveals.set(el, { applied: on, want: on, at: 0, ms: 0 })
         watch(el, el.dataset.revealRootMargin)
       }

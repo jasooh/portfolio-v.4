@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { monthRows, weeksChart } from '@/lib/commitsChart'
 import { hasMore } from '@/sections/More'
-import type { Commits } from '@/lib/services-types'
+import type { Commits, Songs } from '@/lib/services-types'
 import type { More } from '@/lib/types'
 
 /** `n` Sunday weeks ending on 20 December 2026, with the given totals (oldest first). */
@@ -118,18 +118,30 @@ describe('monthRows', () => {
 describe('hasMore', () => {
   const empty: More = { blurb: null, stats: [], stack: [], showCommits: false, showSpotify: false }
   const commits: Commits = { total: 1, weeks: [{ start: '2026-12-20', total: 1 }], months: [], sentence: 'x.' }
+  const song = { title: 'A', artist: 'B', cover: null, url: 'https://open.spotify.com/track/a', playedAt: '2026-12-24T03:12:00.000Z' }
+  const songs: Songs = { current: song, before: [] }
 
   it('commits alone make the section when they are switched on and there is data', () => {
-    expect(hasMore({ ...empty, showCommits: true }, commits)).toBe(true)
+    expect(hasMore({ ...empty, showCommits: true }, commits, null)).toBe(true)
   })
 
   it('no data, or switched off, is nothing', () => {
-    expect(hasMore({ ...empty, showCommits: true }, null)).toBe(false)
-    expect(hasMore(empty, commits)).toBe(false)
-    expect(hasMore(empty, null)).toBe(false)
+    expect(hasMore({ ...empty, showCommits: true }, null, null)).toBe(false)
+    expect(hasMore(empty, commits, null)).toBe(false)
+    expect(hasMore(empty, null, null)).toBe(false)
   })
 
   it('the other parts still count without commits', () => {
-    expect(hasMore({ ...empty, blurb: 'Hi.' }, null)).toBe(true)
+    expect(hasMore({ ...empty, blurb: 'Hi.' }, null, null)).toBe(true)
+  })
+
+  it('a current song alone makes the section when Spotify is switched on', () => {
+    expect(hasMore({ ...empty, showSpotify: true }, null, songs)).toBe(true)
+  })
+
+  it('Spotify switched off, no songs, or songs with no current one are nothing', () => {
+    expect(hasMore(empty, null, songs)).toBe(false)
+    expect(hasMore({ ...empty, showSpotify: true }, null, null)).toBe(false)
+    expect(hasMore({ ...empty, showSpotify: true }, null, { current: null, before: [song] })).toBe(false)
   })
 })

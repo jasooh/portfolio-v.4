@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { sampleSongs } from '@/lib/sample'
 
 // The data cache is a pass-through here: service.test.ts covers its behaviour (a failed refresh
@@ -379,11 +379,32 @@ describe('getSongs', () => {
   })
 
   it('reads Spotify when all three are set', async () => {
+    // Plays from 24 December 2026 must count as recent whenever this runs (the 30-day rule).
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.parse('2026-12-24T04:00:00.000Z'))
+    onTestFinished(() => {
+      vi.useRealTimers()
+    })
     vi.stubEnv('VERCEL_ENV', 'production')
     stubSpotify()
     const songs = await getSongs()
     expect(fake.calls.map((c) => c.url)).toEqual([SPOTIFY_TOKEN_URL, SPOTIFY_RECENT_URL])
     expect(songs?.current?.title).toBe('Song a')
+  })
+
+  it('hides the block (null) when the last play is older than 30 days, as after a revoked login', async () => {
+    // A frozen clock, so the fake plays (24 December 2026, 03:xx UTC) are as old as each case needs.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      vi.stubEnv('VERCEL_ENV', 'production')
+      stubSpotify()
+      vi.setSystemTime(Date.parse('2027-01-22T00:00:00.000Z'))
+      expect((await getSongs())?.current?.title).toBe('Song a')
+      vi.setSystemTime(Date.parse('2027-01-24T04:00:00.000Z'))
+      expect(await getSongs()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('returns null, never throws, on invalid_grant or 429 with nothing cached', async () => {

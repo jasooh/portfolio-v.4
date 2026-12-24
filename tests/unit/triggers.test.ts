@@ -4,6 +4,7 @@ import {
   clampDelay,
   clampThreshold,
   dropFromGroups,
+  emitReveal,
   emitScrub,
   nextIn,
   nextVelocity,
@@ -13,6 +14,8 @@ import {
   scrubKind,
   scrubProps,
   scrubSubscribers,
+  revealSubscribers,
+  subscribeReveal,
   subscribeScrub,
 } from '@/lib/triggers'
 
@@ -231,6 +234,62 @@ describe('subscribeScrub', () => {
     const stopB = subscribeScrub(target, () => seen.push('b'))
     emitScrub(target, 0.2, true)
     emitScrub(target, 0.3, true)
+    expect(seen).toEqual(['a', 'b', 'b'])
+    stopB()
+  })
+})
+
+describe('subscribeReveal', () => {
+  // Elements are only used as keys, so plain objects stand in for them.
+  const el = () => ({}) as Element
+
+  it('passes every change of a reveal (data-in) to the subscriber', () => {
+    const target = el()
+    const seen: boolean[] = []
+    const stop = subscribeReveal(target, (shown) => seen.push(shown))
+    emitReveal(target, false)
+    emitReveal(target, true)
+    emitReveal(target, true)
+    emitReveal(target, false)
+    expect(seen).toEqual([false, true, false])
+    stop()
+  })
+
+  it('hands a late subscriber the current state at once when it is shown, and nothing when it is not', () => {
+    const shown = el()
+    const hidden = el()
+    emitReveal(shown, true)
+    emitReveal(hidden, false)
+    const seen: string[] = []
+    const a = subscribeReveal(shown, (s) => seen.push(`a${s}`))
+    const b = subscribeReveal(hidden, (s) => seen.push(`b${s}`))
+    expect(seen).toEqual(['atrue'])
+    a()
+    b()
+  })
+
+  it('stops calling after unsubscribe (twice is safe) and forgets the element when nobody listens', () => {
+    const target = el()
+    let calls = 0
+    const stop = subscribeReveal(target, () => calls++)
+    expect(revealSubscribers(target)).toBe(1)
+    stop()
+    stop()
+    emitReveal(target, true)
+    expect(calls).toBe(0)
+    expect(revealSubscribers(target)).toBe(0)
+  })
+
+  it('lets a subscriber leave inside its own callback without skipping the others', () => {
+    const target = el()
+    const seen: string[] = []
+    const stopA: () => void = subscribeReveal(target, () => {
+      seen.push('a')
+      stopA()
+    })
+    const stopB = subscribeReveal(target, () => seen.push('b'))
+    emitReveal(target, true)
+    emitReveal(target, false)
     expect(seen).toEqual(['a', 'b', 'b'])
     stopB()
   })

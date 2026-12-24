@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { getJobs, getMore, getProjects, getSite } from '@/lib/content'
-import { getCommits } from '@/lib/services'
+import { getCommits, getSongs } from '@/lib/services'
 import { Band } from '@/sections/Band'
 import { Contact, hasContact } from '@/sections/Contact'
 import { CursorGate } from '@/sections/CursorGate'
@@ -30,15 +30,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function SiteLayout({ children }: { children: ReactNode }) {
-  const [site, jobs, projects, more, commits] = await Promise.all([
+  const [site, jobs, projects, more, commits, songs] = await Promise.all([
     getSite(),
     getJobs(),
     getProjects(),
     getMore(),
     getCommits(),
+    getSongs(),
   ])
-  // Blurb, stats, commits (switched on and with data) or a stack group with items; nothing at all also drops the band.
-  const showMore = hasMore(more, commits)
+  // Blurb, stats, commits or a song (each switched on and with data) or a stack group with items; nothing at all also drops the band.
+  const showMore = hasMore(more, commits, songs)
 
   // A section with nothing to show also loses its menu link.
   const links: MenuLink[] = [
@@ -69,7 +70,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
             {projects.length > 0 && <Band text="Projects" direction="up" />}
             <Projects projects={projects} />
             {showMore && <Band text="More" direction="down" />}
-            {showMore && <More more={more} commits={commits} github={site.github} />}
+            {showMore && <More more={more} commits={commits} songs={songs} github={site.github} />}
             {hasContact(site) && <Band text="Contact" direction="up" />}
             <Contact site={site} />
           </main>

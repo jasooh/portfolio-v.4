@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react'
 import { lineEms, posterLines, statEms } from '@/lib/poster'
-import type { Commits as CommitsData } from '@/lib/services-types'
+import type { Commits as CommitsData, Song as SongData, Songs } from '@/lib/services-types'
 import type { More as MoreData } from '@/lib/types'
 import { Badges } from './Badges'
 import { Commits } from './Commits'
+import { Song } from './Song'
 
 /** The stack groups with something in them; a group with no items is skipped. */
 const groupsOf = (more: MoreData) => more.stack.filter((g) => g.group && g.items.length > 0)
@@ -12,9 +13,19 @@ const groupsOf = (more: MoreData) => more.stack.filter((g) => g.group && g.items
 const showsCommits = (more: MoreData, commits: CommitsData | null): commits is CommitsData =>
   more.showCommits && commits !== null
 
+/** The Spotify block shows when it is switched on and there is a current song. */
+const showsSong = (more: MoreData, songs: Songs | null): songs is Songs & { current: SongData } =>
+  more.showSpotify && Boolean(songs?.current)
+
 /** True when the section has anything to show. Without it the layout drops the section and its band. */
-export const hasMore = (more: MoreData, commits: CommitsData | null) =>
-  Boolean(more.blurb || more.stats.length > 0 || groupsOf(more).length > 0 || showsCommits(more, commits))
+export const hasMore = (more: MoreData, commits: CommitsData | null, songs: Songs | null) =>
+  Boolean(
+    more.blurb ||
+      more.stats.length > 0 ||
+      groupsOf(more).length > 0 ||
+      showsCommits(more, commits) ||
+      showsSong(more, songs),
+  )
 
 const ems = (n: number) => Number(n.toFixed(3))
 
@@ -25,18 +36,21 @@ const ems = (n: number) => Number(n.toFixed(3))
  * slanted badges grouped by name. Between the stats and the stack, weekly GitHub commits (Commits) when
  * showCommits is on and there is data. The markup is the plain form too: a heading, a paragraph, a list
  * of stats, the commits (with a table of monthly totals), a heading and a list of groups. Only the
- * commits' hover tip needs scripts. Spotify arrives later in plan 3 (showSpotify).
+ * commits' hover tip needs scripts. Last, the last played Spotify song (Song) when showSpotify is on
+ * and there is a current song; complete without scripts, which only add its "ago" and a refresh.
  */
 export function More({
   more,
   commits,
+  songs,
   github,
 }: {
   more: MoreData
   commits: CommitsData | null
+  songs: Songs | null
   github: string | null
 }) {
-  if (!hasMore(more, commits)) return null
+  if (!hasMore(more, commits, songs)) return null
   const lines = posterLines(more.stats)
   const groups = groupsOf(more)
   return (
@@ -95,6 +109,7 @@ export function More({
           </dl>
         </div>
       )}
+      {showsSong(more, songs) && <Song songs={songs} />}
     </section>
   )
 }

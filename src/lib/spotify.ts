@@ -1,5 +1,6 @@
 import { SERVICE_TIMEOUT_MS } from './service'
 import type { Song, Songs } from './services-types'
+import { isSongs } from './songs'
 
 export const SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token'
 export const SPOTIFY_RECENT_URL = 'https://api.spotify.com/v1/me/player/recently-played?limit=10'
@@ -86,21 +87,8 @@ export function toSongs(recentlyPlayed: unknown): Songs {
   return { current, before }
 }
 
-function isSong(v: unknown): v is Song {
-  return (
-    isObject(v) &&
-    typeof v.title === 'string' &&
-    typeof v.artist === 'string' &&
-    (v.cover === null || typeof v.cover === 'string') &&
-    typeof v.url === 'string' &&
-    typeof v.playedAt === 'string'
-  )
-}
-
-/** True for a value in the shape of Songs (the data cache never stores anything else). */
-export function isSongs(v: unknown): v is Songs {
-  return isObject(v) && (v.current === null || isSong(v.current)) && Array.isArray(v.before) && v.before.every(isSong)
-}
+/** True for a value in the shape of Songs (shared with the browser's refresh, src/lib/songs.ts). */
+export { isSongs }
 
 /** A copy with only the fields of Song, at most 4 earlier songs (what /api/song may send). */
 export function onlySongFields(songs: Songs | null): Songs {

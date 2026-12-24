@@ -95,9 +95,9 @@ const fullMore: More = {
   blurb: 'Things that did not fit elsewhere.',
   stats: [{ value: '3', label: 'cats' }],
   stack: [{ group: 'Web', items: ['TypeScript', 'Next.js'] }],
-  // The home page shows the commits chart (fixture commits, below).
+  // The home page shows the commits chart and the Spotify block (fixture commits and songs, below).
   showCommits: true,
-  showSpotify: false,
+  showSpotify: true,
 }
 
 const fullResumeUrl = 'https://cdn.sanity.io/files/fixture/development/resume.pdf'
@@ -172,13 +172,18 @@ export const commits: Commits = {
   sentence: commitSentence(commitTotal, commitMonths),
 }
 
-// Newest first: a current song and 4 earlier ones, fixed times. No covers, so the browser tests never
-// load a picture from Spotify's image host.
+// The current song's cover: a small inline picture (300 x 300), so the browser tests show a real image
+// under the slanted cut without loading anything from Spotify's image host.
+export const FIXTURE_COVER = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300"><rect width="300" height="300" fill="#c8102e"/><circle cx="150" cy="150" r="96" fill="#111"/><circle cx="150" cy="150" r="22" fill="#ecedef"/></svg>',
+)}`
+
+// Newest first: a current song and 4 earlier ones, fixed times. Only the current song has a cover.
 export const songs: Songs = {
   current: {
     title: 'Fixture Song One',
     artist: 'Fixture Band, Guest Singer',
-    cover: null,
+    cover: FIXTURE_COVER,
     url: 'https://open.spotify.com/track/fixture1',
     playedAt: '2026-12-24T03:12:00.000Z',
   },
