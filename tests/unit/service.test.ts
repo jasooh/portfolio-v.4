@@ -138,6 +138,15 @@ describe('cachedService', () => {
     expect(await read()).toBeNull()
   })
 
+  it("rethrows Next's own control-flow errors instead of hiding them", async () => {
+    const dynamic = Object.assign(new Error('Dynamic server usage'), { digest: 'DYNAMIC_SERVER_USAGE' })
+    await expect(cachedService('j', async () => Promise.reject(dynamic), 60)()).rejects.toBe(dynamic)
+    const notFound = Object.assign(new Error('NEXT_HTTP_ERROR_FALLBACK;404'), {
+      digest: 'NEXT_HTTP_ERROR_FALLBACK;404',
+    })
+    await expect(cachedService('k', async () => Promise.reject(notFound), 60)()).rejects.toBe(notFound)
+  })
+
   it('returns null even when the data cache itself throws', async () => {
     store.set('service|i', { value: 1, at: Date.now() })
     const spy = vi.spyOn(store, 'get').mockImplementation(() => {

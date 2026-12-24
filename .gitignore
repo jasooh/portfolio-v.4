@@ -9,6 +9,10 @@
 /.next/
 /.next-sparse/
 /.next-dev-e2e/
+# scripts/check-service-cache.ts: its build folder and the temporary page and route it writes
+/.next-service-check/
+/src/app/(site)/%5F%5Fservice-cache-check/
+/src/app/api/service-cache-check/
 /out/
 /build
 

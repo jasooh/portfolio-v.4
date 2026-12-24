@@ -1,4 +1,9 @@
-/** Plain data from the outside services (plan 3). Sections receive these, never the raw answers. */
+/** Plain data from the outside services (plan 3). Sections receive these, never the raw answers.
+ * Tasks 2 to 6 import Commits, Song and Songs from here: do not redefine them elsewhere. */
+
+/** The data cache tags (and `cachedService` keys) of the services. They must never match a Sanity
+ * tag in src/lib/tags.ts, or a publish would refresh them (tests/unit/services-tags.test.ts). */
+export const SERVICE_TAGS = ['commits', 'songs'] as const
 
 /** Weekly GitHub contributions. `start` is a UTC date `YYYY-MM-DD`; `months` are the last 12
  * calendar months (`month` = `YYYY-MM`). */

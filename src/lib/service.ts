@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache'
+import { unstable_rethrow } from 'next/navigation'
 
 /** How long one load may take before it counts as a failure. Callers also pass
  * `AbortSignal.timeout(SERVICE_TIMEOUT_MS)` to `fetch` so the request itself is cancelled. */
@@ -34,6 +35,13 @@ async function withTimeout<T>(work: Promise<T>): Promise<T> {
  *
  * Next logs a failed background refresh with the error's message, so a `load` must never put a token
  * or other secret in an error message.
+ *
+ * A `load` may use only environment variables and `fetch`, never `headers()`, `cookies()` or other
+ * request data (Next refuses those inside a cache). Next's own control-flow errors (not found,
+ * dynamic usage and the like, which carry a `digest`) are rethrown, never turned into `null`.
+ *
+ * `key` is also the cache tag; the service tags are `SERVICE_TAGS` in services-types.ts and must stay
+ * apart from the Sanity tags in tags.ts.
  */
 export function cachedService<T>(
   key: string,
@@ -54,7 +62,8 @@ export function cachedService<T>(
   return async () => {
     try {
       return await cached()
-    } catch {
+    } catch (error) {
+      unstable_rethrow(error)
       return null
     }
   }

@@ -28,6 +28,7 @@ const eslintConfig = [
       '.next/',
       '.next-sparse/',
       '.next-dev-e2e/',
+      '.next-service-check/',
       'node_modules/',
       'reference/',
     ],
