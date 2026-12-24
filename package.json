@@ -12,6 +12,7 @@
     "seed": "node --env-file-if-exists=.env.local --import=tsx/esm scripts/seed.ts",
     "restore": "node --env-file-if-exists=.env.local --import=tsx/esm scripts/restore.ts",
     "check:dataset": "node --env-file-if-exists=.env.local --import=tsx/esm scripts/check-dataset.ts",
+    "spotify:login": "node --env-file-if-exists=.env.local --import=tsx/esm scripts/spotify-login.ts",
     "check:service-cache": "node --import=tsx/esm scripts/check-service-cache.ts",
     "typecheck": "tsc --noEmit",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint ."
