@@ -1,7 +1,7 @@
 // Made-up content for the browser suite (CONTENT_SOURCE=fixture). Nothing here is real.
 import type { PortableTextBlock } from 'sanity'
 import { commitSentence } from '../../src/lib/contributions'
-import type { Commits } from '../../src/lib/services-types'
+import type { Commits, Songs } from '../../src/lib/services-types'
 import type { Job, More, Project, SiteInfo } from '../../src/lib/types'
 
 // FIXTURE_VARIANT=sparse is for the browser suite's missing-content tests: one job, no
@@ -170,4 +170,22 @@ export const commits: Commits = {
   weeks: commitWeeks,
   months: commitMonths,
   sentence: commitSentence(commitTotal, commitMonths),
+}
+
+// Newest first: a current song and 4 earlier ones, fixed times. No covers, so the browser tests never
+// load a picture from Spotify's image host.
+export const songs: Songs = {
+  current: {
+    title: 'Fixture Song One',
+    artist: 'Fixture Band, Guest Singer',
+    cover: null,
+    url: 'https://open.spotify.com/track/fixture1',
+    playedAt: '2026-12-24T03:12:00.000Z',
+  },
+  before: [
+    { title: 'Fixture Song Two', artist: 'Fixture Band', cover: null, url: 'https://open.spotify.com/track/fixture2', playedAt: '2026-12-24T02:58:00.000Z' },
+    { title: 'Fixture Song Three', artist: 'Another Act', cover: null, url: 'https://open.spotify.com/track/fixture3', playedAt: '2026-12-24T01:40:00.000Z' },
+    { title: 'Fixture Song Four', artist: 'Fixture Band', cover: null, url: 'https://open.spotify.com/track/fixture4', playedAt: '2026-12-23T23:05:00.000Z' },
+    { title: 'Fixture Song Five', artist: 'Quiet Duo', cover: null, url: 'https://open.spotify.com/track/fixture5', playedAt: '2026-12-23T21:30:00.000Z' },
+  ],
 }
