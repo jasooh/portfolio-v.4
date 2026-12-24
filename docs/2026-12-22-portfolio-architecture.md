@@ -4,6 +4,8 @@ Date: 22 December 2026. Status: approved by Justin, then **revised the same day:
 
 The visual reference is the mockup, `index.html`. Where this plan and the mockup disagree about looks, the mockup wins. Lines marked **(my call)** are decisions Justin hasn't discussed, so check those first.
 
+> **Amendment, 24 Dec 2026 (Justin's decision): no Redis.** Everything below that mentions Upstash Redis, saved answers in Redis, encrypting the Spotify login, the Studio status page or the Reconnect Spotify button is replaced by this: GitHub and Spotify answers live in Next's own data cache (refreshed every 6 hours for commits and 5 minutes for the song, hidden if a service has never answered); Spotify's login is one secret in Vercel's settings, made on Justin's computer with `npm run spotify:login` about every 6 months; a weekly GitHub Action emails Justin if the live song or commits stop updating. See `docs/superpowers/plans/2026-12-24-portfolio-3-services-launch.md`. Upstash is no longer needed (and not on the "what Justin provides" list).
+
 ## 1. What this is for
 
 This is Justin's brand as a software engineer, from now until they graduate and apply for full-time jobs.
