@@ -93,7 +93,8 @@ const fullMore: More = {
   blurb: 'Things that did not fit elsewhere.',
   stats: [{ value: '3', label: 'cats' }],
   stack: [{ group: 'Web', items: ['TypeScript', 'Next.js'] }],
-  showCommits: false,
+  // The home page shows the commits chart (fixture commits, below).
+  showCommits: true,
   showSpotify: false,
 }
 

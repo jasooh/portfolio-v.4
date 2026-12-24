@@ -1,14 +1,20 @@
 import type { CSSProperties } from 'react'
 import { lineEms, posterLines, statEms } from '@/lib/poster'
+import type { Commits as CommitsData } from '@/lib/services-types'
 import type { More as MoreData } from '@/lib/types'
 import { Badges } from './Badges'
+import { Commits } from './Commits'
 
 /** The stack groups with something in them; a group with no items is skipped. */
 const groupsOf = (more: MoreData) => more.stack.filter((g) => g.group && g.items.length > 0)
 
+/** The commits block shows when it is switched on and GitHub's data is there. */
+const showsCommits = (more: MoreData, commits: CommitsData | null): commits is CommitsData =>
+  more.showCommits && commits !== null
+
 /** True when the section has anything to show. Without it the layout drops the section and its band. */
-export const hasMore = (more: MoreData) =>
-  Boolean(more.blurb || more.stats.length > 0 || groupsOf(more).length > 0)
+export const hasMore = (more: MoreData, commits: CommitsData | null) =>
+  Boolean(more.blurb || more.stats.length > 0 || groupsOf(more).length > 0 || showsCommits(more, commits))
 
 const ems = (n: number) => Number(n.toFixed(3))
 
@@ -16,12 +22,21 @@ const ems = (n: number) => Number(n.toFixed(3))
  * More (mockup .more): black, on the page's seven lines. The blurb as one large statement, the stats as
  * a poster (shapes.css .poster: every line set to the full width by CSS, values bright and words quiet,
  * a red slanted cut between the two stats of a line; one stat a line on phones), then the stack as large
- * slanted badges grouped by name. The markup is the plain form too: a heading, a paragraph, a list of
- * stats, a heading and a list of groups. Nothing here needs scripts. Weekly commits and Spotify arrive
- * in plan 3 (showCommits, showSpotify).
+ * slanted badges grouped by name. Between the stats and the stack, weekly GitHub commits (Commits) when
+ * showCommits is on and there is data. The markup is the plain form too: a heading, a paragraph, a list
+ * of stats, the commits (with a table of monthly totals), a heading and a list of groups. Only the
+ * commits' hover tip needs scripts. Spotify arrives later in plan 3 (showSpotify).
  */
-export function More({ more }: { more: MoreData }) {
-  if (!hasMore(more)) return null
+export function More({
+  more,
+  commits,
+  github,
+}: {
+  more: MoreData
+  commits: CommitsData | null
+  github: string | null
+}) {
+  if (!hasMore(more, commits)) return null
   const lines = posterLines(more.stats)
   const groups = groupsOf(more)
   return (
@@ -59,6 +74,7 @@ export function More({ more }: { more: MoreData }) {
           )}
         </ul>
       )}
+      {showsCommits(more, commits) && <Commits commits={commits} github={github} />}
       {groups.length > 0 && (
         <div>
           <h3 className="tall text-[clamp(54px,6.6vw,108px)]">Stack</h3>

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { isFixtureBuild } from '@/lib/fixture'
+import { getCommits } from '@/lib/services'
+import type { Commits } from '@/lib/services-types'
 import type { More as MoreData } from '@/lib/types'
 import { More } from '@/sections/More'
 
@@ -8,7 +10,10 @@ import { More } from '@/sections/More'
 // the seeded words (scripts/seed/content.ts, as in the mockup): a blurb, six stats, four stack groups.
 // ?stats=0..8 (how many stats), &noblurb=1, &nostack=1, &emptygroup=1 (adds a group with no items),
 // &bigblurb=1 (a blurb of 300+ characters), &value=N (the first stat's value is N characters, 1 to 40),
-// &longlabel=1 (the first stat's label is very long). The folder is "%5F%5Fmore" because a folder
+// &longlabel=1 (the first stat's label is very long). Commits (tests/e2e/commits.spec.ts): by default
+// off; ?commits=1 (switched on, the fixture commits), commits=off (switched off, data there),
+// commits=none (switched on, no data), &empty=1 (the week of 6 December has none), &github=0 (no
+// GitHub address for the link). The folder is "%5F%5Fmore" because a folder
 // starting with an underscore is private to Next. Read per request, so a normal build is a 404.
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { robots: { index: false, follow: false } }
@@ -38,6 +43,16 @@ const STACK = [
 const LONG_LABEL =
   'times I said I would go to bed early and then opened one more tab about field programmable gate arrays'
 
+const GITHUB = 'https://github.com/example'
+
+/** The commits passed to More: the fixture's, none, or the fixture's with one shown week emptied. */
+async function commitsFor(q: Record<string, string | undefined>): Promise<Commits | null> {
+  if (q.commits === 'none') return null
+  const commits = await getCommits()
+  if (!commits || q.empty !== '1') return commits
+  return { ...commits, weeks: commits.weeks.map((w) => (w.start === '2026-12-06' ? { ...w, total: 0 } : w)) }
+}
+
 function more(q: Record<string, string | undefined>): MoreData {
   const n = q.stats === undefined ? 6 : Math.min(8, Math.max(0, Number(q.stats) || 0))
   const stats = STATS.slice(0, n).map((s) => ({ ...s }))
@@ -50,7 +65,7 @@ function more(q: Record<string, string | undefined>): MoreData {
     blurb: q.noblurb === '1' ? null : q.bigblurb === '1' ? BIG_BLURB : BLURB,
     stats,
     stack,
-    showCommits: false,
+    showCommits: q.commits === '1' || q.commits === 'none',
     showSpotify: false,
   }
 }
@@ -62,12 +77,13 @@ export default async function MoreFixture({
 }) {
   if (!isFixtureBuild()) notFound()
   const q = await searchParams
+  const commits = await commitsFor(q)
   return (
     <div id="fx" className="bg-paper">
       {/* The home page behind it is not part of this test. */}
       <style>{'#scroll{display:none}'}</style>
       <div className="h-[30vh]" />
-      <More more={more(q)} />
+      <More more={more(q)} commits={commits} github={q.github === '0' ? null : GITHUB} />
       <div className="h-screen" />
     </div>
   )

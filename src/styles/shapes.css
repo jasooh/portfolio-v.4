@@ -1025,6 +1025,169 @@ h2 {
   }
 }
 
+/* ---- Commits (Commits.tsx, CommitsTip.tsx, mockup .plot, .bars2, .axis and .tip, lines 165 to 175 and 193: the "weeks" view). The server's markup is the whole chart; every rule here but the growing is the plain form too. ---- */
+
+/* The chart's shared numbers, which utilities cannot pass to children: --bh the bars' height (the mockup's clamp), --c the weeks shown (--cw, 26, set on the element; on phones --cp, the last 16, as the first 10 bars and their month names are hidden there; never set --c inline, it would beat the phone rule), the tip's anchor. */
+.commit-plot {
+  --bh: clamp(190px, 36svh, 400px);
+  --c: var(--cw);
+  position: relative;
+  margin-top: clamp(70px, 10svh, 110px);
+}
+/* The weeks in equal columns standing on a 2px rule, with room on the right for the busiest week's label. */
+.commit-bars {
+  display: grid;
+  grid-template-columns: repeat(var(--c), minmax(0, 1fr));
+  height: var(--bh);
+  border-bottom: 2px solid #6d7178;
+  padding-right: clamp(30px, 5vw, 80px);
+}
+/* One week. --k is its height as a share of the tallest (--h; on phones --hp, against the 16 shown there), --bar that height in px (at least 3px, so an empty week still shows), --d its place in the growing order. */
+.commit-bars > div {
+  --k: var(--h);
+  --d: var(--n);
+  --bar: max(3px, calc(var(--k) * (var(--bh) - 2px)));
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 3px;
+}
+/* The bar: grey, leaning back at the page's slant from its foot; dim when the week is empty, red for the busiest, white under the pointer. */
+.commit-bars i {
+  display: block;
+  width: 100%;
+  height: var(--bar);
+  background: #d8dbdf;
+  transform: skewX(calc(-1 * var(--angle-slant)));
+  transform-origin: 0 100%;
+  transition: background-color 0.15s;
+}
+.commit-bars > [data-zero] i {
+  background: #4a4e56;
+}
+.commit-bars > [data-top] i {
+  background: var(--color-accent);
+}
+.commit-bars > div:hover i {
+  background: #fff;
+}
+.commit-bars > [data-top]:hover i {
+  background: #e02a44;
+}
+/* "<n> in one week" over the busiest bar, in the tall font. It stands beside the bar rather than inside it (so the bar can grow by scale without squashing it): moved up by the bar's height and across by the slant's lean over that height, it sits centred on the bar's top. 90px each side lets it run wider than its column. */
+.commit-bars b {
+  position: absolute;
+  bottom: 0;
+  left: -87px;
+  right: -87px;
+  font: 400 clamp(20px, 2.5vw, 44px) / 1.15 var(--font-tall);
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #eceef0;
+  transform: translate(calc(var(--slant-tan) * var(--bar)), calc(-1 * var(--bar)));
+}
+/* The phones' busiest week, when it is not the computers' one: plain on a computer. */
+.commit-bars > [data-top-phone]:not([data-top]) b {
+  display: none;
+}
+/* Month names, each in its week's column (--col, phones --colp), on one row. */
+.commit-axis {
+  display: grid;
+  grid-template-columns: repeat(var(--c), minmax(0, 1fr));
+  padding-right: clamp(30px, 5vw, 80px);
+  margin-top: 10px;
+  font-size: 16px;
+  color: #a9aeb5;
+}
+.commit-axis span {
+  grid-row: 1;
+  grid-column: var(--col);
+  white-space: nowrap;
+  padding-left: 3px;
+}
+/* The hover tip: a white box placed by CommitsTipMove (a transform), shown while data-on is set. */
+.commit-tip {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  background: #fff;
+  color: #000;
+  padding: 7px 12px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.commit-tip[data-on] {
+  opacity: 1;
+}
+/* Phones: the last 16 weeks (the oldest 10 hidden, the grid counts --cp), heights and the red bar measured among them, thinner gaps and smaller words. */
+@media (max-width: 800px) {
+  .commit-plot {
+    --c: var(--cp);
+  }
+  .commit-plot [data-early] {
+    display: none;
+  }
+  .commit-bars > div {
+    --k: var(--hp);
+    --d: var(--np);
+    padding: 0 1.5px;
+  }
+  .commit-bars,
+  .commit-axis {
+    padding-right: 44px;
+  }
+  .commit-bars > [data-top] i {
+    background: #d8dbdf;
+  }
+  .commit-bars > [data-top-phone] i {
+    background: var(--color-accent);
+  }
+  .commit-bars > [data-top-phone]:hover i {
+    background: #e02a44;
+  }
+  .commit-bars > [data-top]:not([data-top-phone]) b {
+    display: none;
+  }
+  .commit-bars > [data-top-phone] b {
+    display: block;
+    font-size: 17px;
+    left: -58.5px;
+    right: -58.5px;
+  }
+  .commit-axis {
+    font-size: 14px;
+  }
+  .commit-axis span {
+    grid-column: var(--colp);
+  }
+}
+/* grow (data-reveal="grow" on the chart, Triggers): the bars wait flat on the rule and rise once, one after another (the mockup's .7s and 22ms steps), the label riding on top; transform only, so nothing moves the layout. The chart itself never fades. Only with scripts and motion allowed; --reveal-ms (set on the chart) covers the whole run. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .js [data-reveal='grow'][data-in='false'] {
+    opacity: 1;
+  }
+  .js [data-reveal='grow'] .commit-bars i {
+    transition:
+      transform 0.7s calc(var(--d) * 22ms) var(--ease-out-expo),
+      background-color 0.15s;
+  }
+  .js [data-reveal='grow'] .commit-bars b {
+    transition: transform 0.7s calc(var(--d) * 22ms) var(--ease-out-expo);
+  }
+  .js [data-reveal='grow'][data-in='false'] .commit-bars i {
+    transform: skewX(calc(-1 * var(--angle-slant))) scaleY(0);
+  }
+  .js [data-reveal='grow'][data-in='false'] .commit-bars b {
+    transform: none;
+  }
+}
+
 /* ---- Contact (Contact.tsx, CopyEmail.tsx, mockup .end and .mail, lines 184 to 189 and 196). ---- */
 
 /* The email button leans at the page's slant (a transform utilities cannot name by the shared angle); its red hover layer sits under the words. */
