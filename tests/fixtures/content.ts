@@ -1,5 +1,7 @@
 // Made-up content for the browser suite (CONTENT_SOURCE=fixture). Nothing here is real.
 import type { PortableTextBlock } from 'sanity'
+import { commitSentence } from '../../src/lib/contributions'
+import type { Commits } from '../../src/lib/services-types'
 import type { Job, More, Project, SiteInfo } from '../../src/lib/types'
 
 // FIXTURE_VARIANT=sparse is for the browser suite's missing-content tests: one job, no
@@ -134,4 +136,33 @@ export const draftJobs: Job[] = [
 ]
 export const draftBodies: Record<string, PortableTextBlock[]> = {
   'draft-job': body('Draft details.'),
+}
+
+// GitHub contributions for fixture builds (plan 3): 30 Sunday-start weeks from 31 May to 20 December
+// 2026, one clearly busiest week (60, starting 18 October). Months count each week in the month it
+// starts, January to December 2026.
+const COMMIT_WEEKS = [
+  3, 5, 2, 0, 4, // June (31 May counts as May)
+  6, 1, 3, 7, // July
+  2, 4, 8, 5, 3, // August
+  9, 6, 4, 2, // September
+  11, 14, 60, 12, // October
+  10, 7, 9, 13, 5, // November
+  8, 4, 6, // December
+]
+const commitWeeks = COMMIT_WEEKS.map((total, i) => ({
+  start: new Date(Date.UTC(2026, 4, 31 + i * 7)).toISOString().slice(0, 10),
+  total,
+}))
+const commitMonths = Array.from({ length: 12 }, (_, m) => {
+  const month = `2026-${String(m + 1).padStart(2, '0')}`
+  return { month, total: commitWeeks.filter((w) => w.start.startsWith(month)).reduce((s, w) => s + w.total, 0) }
+})
+const commitTotal = commitWeeks.reduce((s, w) => s + w.total, 0)
+
+export const commits: Commits = {
+  total: commitTotal,
+  weeks: commitWeeks,
+  months: commitMonths,
+  sentence: commitSentence(commitTotal, commitMonths),
 }
