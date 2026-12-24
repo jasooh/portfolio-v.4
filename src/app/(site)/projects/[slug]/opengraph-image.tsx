@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation'
 import { getProjects, getSite } from '@/lib/content'
 import { OG_ALT, OG_CONTENT_TYPE, OG_SIZE, previewImage } from '@/lib/og'
 
@@ -16,7 +17,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const [site, projects] = await Promise.all([getSite(), getProjects()])
   const project = projects.find((p) => p.slug === slug)
   const kicker = site.name ? `Project · ${site.name}` : 'Project'
-  if (!project) return previewImage({ kicker, title: site.name })
+  // An unknown address is a 404, like its page (so no one can fill the cache with pictures).
+  if (!project) notFound()
   return previewImage({
     kicker,
     title: project.name,

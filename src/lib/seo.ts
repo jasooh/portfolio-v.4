@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { newestFirst, type Month } from './dates'
+import { textEms } from './poster'
 
 // Search titles, descriptions, link previews and structured data. Pure: no reads, no React.
 // Text keeps its stored capitals; the site's lowercase look is CSS only and never applies here.
@@ -128,25 +129,56 @@ export function personJsonLd(p: {
 /** JSON for a <script type="application/ld+json">: every "<" escaped, so stored text cannot end the script. */
 export const jsonLdText = (data: unknown): string => JSON.stringify(data).replace(/</g, '\\u003c')
 
-/** A preview picture's title is cut to this many characters, so two lines always fit at the smallest size. */
+/** A preview picture's title is cut to this many characters before it is fitted. */
 export const OG_TITLE_MAX = 50
 
 const OG_WIDTH = 700
-const OG_EM = 0.38
 const OG_LINE = 0.92
-
-/** How many lines a title takes at this size, by the average capital width. */
-export const ogTitleLines = (text: string, size: number): number =>
-  Math.max(1, Math.ceil((Math.max(text.trim().length, 1) * OG_EM * size) / OG_WIDTH))
+const OG_MIN = 56
 
 /**
- * Font size (px) for a preview picture's title in League Gothic capitals: as large as possible up
- * to 220, in at most two lines of the 700 px left of the red cut, and no taller than `room` px.
- * A capital is about 0.36 em wide (0.38 leaves a margin); lines are 0.92 em apart. At the smallest
- * size, 72, two lines hold OG_TITLE_MAX characters.
+ * How the title wraps in capitals at `size` px across the 700 px left of the red cut, by League
+ * Gothic's measured letter widths (textEms; a letter it does not know counts wider than any capital):
+ * whole words where they fit, a word wider than a line broken (the picture uses break-word).
  */
-export function ogTitleSize(text: string, room = 400): number {
-  let size = 220
-  while (size > 72 && (ogTitleLines(text, size) > 2 || ogTitleLines(text, size) * OG_LINE * size > room)) size -= 2
-  return size
+export function ogWrap(text: string, size: number): string[] {
+  const max = OG_WIDTH / size
+  const out: string[] = []
+  let line = ''
+  for (const word of text.toUpperCase().split(' ')) {
+    const next = line ? `${line} ${word}` : word
+    if (textEms(next) <= max) {
+      line = next
+      continue
+    }
+    if (line) out.push(line)
+    let rest = word
+    while (rest.length > 1 && textEms(rest) > max) {
+      let n = rest.length - 1
+      while (n > 1 && textEms(rest.slice(0, n)) > max) n--
+      out.push(rest.slice(0, n))
+      rest = rest.slice(n)
+    }
+    line = rest
+  }
+  if (line) out.push(line)
+  return out
+}
+
+/**
+ * The preview picture's title and font size: as large as possible up to 220 px, in at most two lines
+ * and no taller than `room` px (lines 0.92 em apart). If it does not fit even at 56 px, it is
+ * shortened at a word boundary with "…" until it does, so nothing is ever cut off.
+ */
+export function ogTitle(raw: string, room: number): { text: string; size: number } {
+  let text = clip(raw, OG_TITLE_MAX) || 'Portfolio'
+  for (;;) {
+    for (let size = 220; size >= OG_MIN; size -= 2) {
+      const lines = ogWrap(text, size).length
+      if (lines <= 2 && lines * OG_LINE * size <= room) return { text, size }
+    }
+    const base = text.replace(/…$/, '')
+    if (base.length <= 1) return { text, size: OG_MIN }
+    text = clip(base, base.length - 1)
+  }
 }

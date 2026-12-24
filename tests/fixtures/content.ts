@@ -105,8 +105,10 @@ const fullResumeUrl = 'https://cdn.sanity.io/files/fixture/development/resume.pd
 // FIXTURE_VARIANT=commits-only also carries the link-preview edge cases (tests/e2e/seo.spec.ts): the
 // newest role contains </script> (it must stay inside the JSON-LD), and Globex has a very long name, no
 // picture and a summary of exactly 120 characters.
+// It also has an arrow, an emoji and Chinese letters, none of them in the preview font: the preview
+// picture must still be drawn with no network (the build blocks it).
 export const LONG_SUMMARY =
-  'Summer work at Globex on the billing tools, the internal dashboards and the slow nightly reports, with a team of twelve.'
+  'Summer work at Globex: load time ↑ 20% 🚀 on the billing tools, 漢字 labels, the internal dashboard → the nightly reports.'
 const edgeJobs: Job[] = [
   { ...fullJobs[0], role: 'Developer </script><script>window.__ldEscaped = true</script>' },
   { ...fullJobs[1], company: 'Globex International Holdings and Partners Incorporated Limited', summary: LONG_SUMMARY },

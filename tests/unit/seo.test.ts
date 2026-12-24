@@ -10,8 +10,7 @@ import {
   LIVE_URL,
   newestRole,
   OG_TITLE_MAX,
-  ogTitleLines,
-  ogTitleSize,
+  ogTitle,
   pageDescription,
   pageMetadata,
   personJsonLd,
@@ -19,6 +18,7 @@ import {
   siteUrl,
   TITLE_MAX,
 } from '@/lib/seo'
+import { textEms } from '@/lib/poster'
 
 describe('siteUrl', () => {
   it('uses NEXT_PUBLIC_SITE_URL, without a path or trailing slash', () => {
@@ -190,22 +190,64 @@ describe('person JSON-LD', () => {
   })
 })
 
-describe('ogTitleSize', () => {
-  it('shrinks as the title grows, within fixed bounds', () => {
-    const sizes = [4, 12, 24, 40, 60, 200].map((n) => ogTitleSize('M'.repeat(n)))
+// A conservative model of how the title wraps in the picture: League Gothic's measured widths
+// (textEms, the poster's table; unknown letters wider than any capital), words kept whole where they fit,
+// broken where they are wider than a line, 700 px a line.
+function lines(text: string, size: number): string[] {
+  const max = 700 / size
+  const out: string[] = []
+  let line = ''
+  for (const word of text.split(' ')) {
+    const next = line ? `${line} ${word}` : word
+    if (textEms(next) <= max) { line = next; continue }
+    if (line) out.push(line)
+    line = ''
+    let rest = word
+    while (textEms(rest) > max) {
+      let n = rest.length
+      while (n > 1 && textEms(rest.slice(0, n)) > max) n--
+      out.push(rest.slice(0, n))
+      rest = rest.slice(n)
+    }
+    line = rest
+  }
+  if (line) out.push(line)
+  return out
+}
+
+describe('ogTitle', () => {
+  const TITLES = [
+    'Acme',
+    'First Project',
+    'WWWW MMMM WWWW MMMM WWWW MMMM WWWW',
+    'MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM',
+    'Globex International Holdings and Partners Incorporated Limited',
+    'Mammoth Waterworks Worldwide Manufacturing Management Associates',
+    'W'.repeat(OG_TITLE_MAX),
+  ]
+
+  it('is as large as it can be, up to 220, and shrinks for longer titles', () => {
+    expect(ogTitle('Acme', 400).size).toBe(220)
+    const sizes = [4, 12, 24, 40].map((n) => ogTitle('M'.repeat(n), 400).size)
     for (let i = 1; i < sizes.length; i++) expect(sizes[i]).toBeLessThanOrEqual(sizes[i - 1])
-    expect(Math.max(...sizes)).toBeLessThanOrEqual(220)
-    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(72)
   })
 
-  it('keeps the title within two lines and within the height left for it', () => {
-    for (const title of ['Acme', 'First Project', 'Globex International Holdings', 'M'.repeat(OG_TITLE_MAX)]) {
+  it('never cuts a title off: at most two lines, each within the width, and within the height left', () => {
+    for (const title of TITLES) {
       for (const room of [180, 284, 400]) {
-        const size = ogTitleSize(title, room)
-        expect(ogTitleLines(title, size)).toBeLessThanOrEqual(2)
-        if (size > 72) expect(ogTitleLines(title, size) * 0.92 * size).toBeLessThanOrEqual(room)
+        const fit = ogTitle(title, room)
+        expect(fit.size).toBeGreaterThanOrEqual(56)
+        const shown = lines(fit.text.toUpperCase(), fit.size)
+        expect(shown.length, `${title} at ${fit.size}`).toBeLessThanOrEqual(2)
+        expect(shown.length * 0.92 * fit.size, `${title} at ${fit.size}`).toBeLessThanOrEqual(room)
+        // What is shown is the title itself, or its start with an ellipsis.
+        expect(title.toUpperCase().startsWith(fit.text.toUpperCase().replace(/…$/, ''))).toBe(true)
       }
     }
-    expect(ogTitleLines('M'.repeat(OG_TITLE_MAX), 72)).toBeLessThanOrEqual(2)
+  })
+
+  it('keeps a short title whole and only shortens one that cannot fit', () => {
+    expect(ogTitle('First Project', 284).text).toBe('First Project')
+    expect(ogTitle('W'.repeat(OG_TITLE_MAX), 180).text.endsWith('…')).toBe(true)
   })
 })

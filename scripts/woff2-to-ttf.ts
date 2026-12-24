@@ -1,3 +1,10 @@
+// ONE-OFF DEVELOPER TOOL. Not part of the build, the tests or CI, and nothing imports it.
+// It was run once, by hand, to make src/app/og-fonts/LeagueGothic-Regular.ttf, and is kept only so that
+// file can be made again the same way. It has no tests of its own; the result was checked by rendering it
+// in Chromium next to the WOFF2 (pixel-identical) and is used by tests/unit/og.test.ts.
+// Simpler alternative, if Justin agrees to a download: take the static LeagueGothic-Regular.ttf from the
+// upstream project (github.com/theleagueof/league-gothic, OFL) and delete this script.
+//
 // Turns a WOFF2 font into a plain TrueType file, with no new packages (Node's own Brotli).
 // Used once to make src/app/og-fonts/LeagueGothic-Regular.ttf from the Latin League Gothic file that
 // next/font downloads (the preview images' renderer reads TTF, OTF or WOFF, not WOFF2):

@@ -115,8 +115,20 @@ for (const path of ['/work/nope', '/projects/nope']) {
   })
 }
 
+for (const [known, unknown] of [['/work/acme', '/work/nope'], ['/projects/first-project', '/projects/nope']]) {
+  test(`${unknown}'s preview picture is a 404, not a picture`, async ({ page, request }) => {
+    await page.goto(known)
+    const image = (await meta(page, 'meta[property="og:image"]'))[0]!
+    const res = await request.get(image.replace(known, unknown))
+    expect(res.status()).toBe(404)
+    expect(res.headers()['content-type'] ?? '').not.toContain('image/png')
+  })
+}
+
 test('a job with no picture, a very long name and a 120-character summary still gets a valid preview', async ({ page, request }) => {
-  // The commits-only fixture's Globex (tests/fixtures/content.ts).
+  // The commits-only fixture's Globex (tests/fixtures/content.ts). Its summary has an arrow, an emoji
+  // and Chinese letters, which the preview fonts lack; the build drew the picture with the network
+  // blocked (tests/e2e/block-network.mjs), so it only exists if nothing was fetched.
   await page.goto(`${COMMITS_ONLY}/work/globex`)
   const description = (await meta(page, 'meta[name="description"]'))[0]!
   expect(description).toHaveLength(120)
