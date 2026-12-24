@@ -144,8 +144,17 @@ export function Details({
     shownSlug.current = slug
   }, [slug, kind, previous, next])
 
-  // Focus starts on the title, for the first open and for each neighbour.
+  // Focus starts on the title, for the first open and for each neighbour. On the first open, not if the
+  // visitor already moved it into the sheet: the server's sheet takes Tab before scripts have run, and
+  // taking focus back from the control they reached (seen on a slow CI runner) loses their place.
+  const focusedSlug = useRef<string | null>(null)
   useEffect(() => {
+    // Already done for this item (development runs effects twice).
+    if (focusedSlug.current === slug) return
+    const first = focusedSlug.current === null
+    focusedSlug.current = slug
+    const active = document.activeElement
+    if (first && active && active !== document.body && root.current?.contains(active)) return
     heading.current?.focus({ preventScroll: true })
   }, [slug])
 

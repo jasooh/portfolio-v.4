@@ -292,6 +292,34 @@ test.describe('neighbours', () => {
     expect([...seen].some((n) => n.startsWith('Close'))).toBe(true)
   })
 
+  test('a Tab pressed before the scripts run keeps its place: the sheet does not take focus back to its title', async ({
+    page,
+  }) => {
+    // The scripts are held until after the first Tab, so the sheet opens (its focus effect runs) after the
+    // visitor has already moved into it, as happened on a slow CI runner.
+    let release!: () => void
+    const held = new Promise<void>((r) => (release = r))
+    await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto('/__details?kind=work&neighbours=3', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('#scroll')).toHaveAttribute('inert', '')
+    await page.keyboard.press('Tab')
+    const reached = await page.evaluate(() => document.activeElement?.textContent?.trim())
+    expect(reached).toBe('Close')
+    release()
+    // The scripts arrive and React takes over the sheet (it marks its elements), then its effects run.
+    await expect
+      .poll(() => page.locator('[data-details]').evaluate((el) => Object.keys(el).some((k) => k.startsWith('__reactFiber'))))
+      .toBe(true)
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    await page.waitForTimeout(300)
+    await expect(dialog(page).getByRole('link', { name: 'Close' })).toBeFocused()
+    const ring = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle)
+    expect(ring).toBe('solid')
+  })
+
   test('Close is the first stop in the Tab order (as in plan 1): Tab from the last control wraps to it', async ({
     page,
   }) => {

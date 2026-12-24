@@ -388,6 +388,15 @@ test.describe('the chart (test page)', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' })
     await watchShifts(page)
     await open(page)
+    // Only the scrolling is measured here: the web fonts' swap is its own case (fonts.spec.ts, with and
+    // without a local Arial), so start counting once they are in and two frames have been drawn.
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const w = window as unknown as { cls: number; shifts: string[] }
+      w.cls = 0
+      w.shifts = []
+    })
     const { width, height } = page.viewportSize()!
     await page.mouse.move(width / 2, height / 2)
     let last = -1

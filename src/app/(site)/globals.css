@@ -16,6 +16,35 @@
   }
 }
 
+/* The fallbacks shown until the web fonts arrive (fonts.ts turns next/font's own off): Arial resized
+   to each web font's measures, so the swap moves nothing. Liberation Sans and Arimo have Arial's exact
+   measures and stand in for it where it is missing (Linux), since local() does not follow font aliases.
+   The numbers are next/font's own (calculateSizeAdjustValues); tests/unit/fonts.test.ts checks them. */
+@font-face {
+  font-family: 'League Gothic Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
+  ascent-override: 163.38%;
+  descent-override: 39.26%;
+  line-gap-override: 0%;
+  size-adjust: 59.22%;
+}
+@font-face {
+  font-family: 'Host Grotesk Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
+  ascent-override: 96.69%;
+  descent-override: 30.01%;
+  line-gap-override: 0%;
+  size-adjust: 104.98%;
+}
+@font-face {
+  font-family: 'Syncopate Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('LiberationSans'), local('Arimo');
+  ascent-override: 46.21%;
+  descent-override: 12.65%;
+  line-gap-override: 4.46%;
+  size-adjust: 164.4%;
+}
+
 @theme {
   --color-paper: #ecedef;
   --color-rule: #cdd0d5;
