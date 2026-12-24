@@ -26,6 +26,11 @@ const KEEPS_ARROWS = 'pre, code, input, textarea, select, [contenteditable=""], 
 // If an animation's end is missed, the sheet moves on anyway after this long (the longest animation is 650 ms).
 const HARD_STOP = 700
 
+// A neighbour move that has not arrived after this long is taken as failed, so Escape works as usual again.
+const PENDING_MOVE = 3000
+// An Escape pressed while a neighbour move was on its way, for the sheet that arrives (it replaces this one).
+let closeAfterMove: { path: string; at: number } | null = null
+
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // The title lives in the page's left column (DetailsTitle), but Details owns it: its words, its id, its ref and focus.
@@ -76,6 +81,7 @@ export function Details({
     if (openedFromScroll()) router.back()
     else router.replace(homeHash)
   }
+  const movingTo = useRef<{ path: string; at: number } | null>(null)
   const closeNow = useRef(close)
   useLayoutEffect(() => {
     closeNow.current = close
@@ -84,6 +90,11 @@ export function Details({
   // Close with the transition: shrink back into the link that opened it (where focus returns), or for a
   // shared address into this item's place if it is on screen; then leave (close above).
   const shut = () => {
+    // A neighbour move is on its way: this sheet is about to be replaced, so the sheet that arrives closes.
+    if (movingTo.current && Date.now() - movingTo.current.at < PENDING_MOVE) {
+      closeAfterMove = { path: movingTo.current.path, at: Date.now() }
+      return
+    }
     const id = openedBy() ?? `open-${kind}-${slug}`
     setOutline(root.current, outlineOf(document.getElementById(id), true))
     dispatch('close')
@@ -138,7 +149,10 @@ export function Details({
     heading.current?.focus({ preventScroll: true })
   }, [slug])
 
-  useEffect(() => {
+  // A layout effect, so the keys work from the commit that shows the sheet. A passive effect runs only after
+  // paint: a key pressed in between (easy on a slow machine, right after a neighbour move) found no listener,
+  // or the replaced sheet's, and was lost.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
       if (event.key === 'Escape') {
@@ -153,6 +167,7 @@ export function Details({
       const selection = window.getSelection()
       if (selection && !selection.isCollapsed && selection.toString().trim() !== '') return
       event.preventDefault()
+      movingTo.current = { path: new URL(target.href, location.href).pathname, at: Date.now() }
       router.replace(target.href, { scroll: false })
     }
     window.addEventListener('keydown', onKey)
@@ -160,6 +175,18 @@ export function Details({
     // `shut` only reads refs, props and the router, which do not change for this slug.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previous, next, router, slug])
+
+  // Escape was pressed while the move to this item was on its way: close now. (Also when the same sheet
+  // only changes its slug.) A layout effect, so it happens in the commit that shows this item.
+  useLayoutEffect(() => {
+    movingTo.current = null
+    const pending = closeAfterMove
+    if (!pending || pending.path !== pathname || Date.now() - pending.at > PENDING_MOVE) return
+    closeAfterMove = null
+    shut()
+    // Only when the item changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, pathname])
 
   // Tab wraps around inside the details.
   const trapTab = (event: ReactKeyboardEvent) => {
