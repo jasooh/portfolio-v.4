@@ -1027,10 +1027,11 @@ h2 {
 
 /* ---- Commits (Commits.tsx, CommitsTip.tsx, mockup .plot, .bars2, .axis and .tip, lines 165 to 175 and 193: the "weeks" view). The server's markup is the whole chart; every rule here but the growing is the plain form too. ---- */
 
-/* The chart's shared numbers, which utilities cannot pass to children: --bh the bars' height (the mockup's clamp), --c the weeks shown (--cw, 26, set on the element; on phones --cp, the last 16, as the first 10 bars and their month names are hidden there; never set --c inline, it would beat the phone rule), the tip's anchor. */
+/* The chart's shared numbers, which utilities cannot pass to children: --bh the bars' height (the mockup's clamp), --pr the room kept right of the bars, --c the weeks shown (--cw, 26, set on the element; on phones --cp, the last 16, as the first 10 bars and their month names are hidden there; never set --c inline, it would beat the phone rule), the tip's anchor. */
 .commit-plot {
   --bh: clamp(190px, 36svh, 400px);
   --c: var(--cw);
+  --pr: clamp(30px, 5vw, 80px);
   position: relative;
   margin-top: clamp(70px, 10svh, 110px);
 }
@@ -1040,7 +1041,7 @@ h2 {
   grid-template-columns: repeat(var(--c), minmax(0, 1fr));
   height: var(--bh);
   border-bottom: 2px solid #6d7178;
-  padding-right: clamp(30px, 5vw, 80px);
+  padding-right: var(--pr);
 }
 /* One week. --k is its height as a share of the tallest (--h; on phones --hp, against the 16 shown there), --bar that height in px (at least 3px, so an empty week still shows), --d its place in the growing order. */
 .commit-bars > div {
@@ -1087,6 +1088,12 @@ h2 {
   color: #eceef0;
   transform: translate(calc(var(--slant-tan) * var(--bar)), calc(-1 * var(--bar)));
 }
+/* Over one of the last three weeks a centred label would run past the chart's right edge (the lean moves the bar's top right), where More clips it: there it ends at the chart's edge instead (the column's right edge plus the room on the right, less the lean the transform adds). */
+.commit-bars > [data-end] b {
+  left: auto;
+  right: calc(var(--slant-tan) * var(--bar) - var(--pr));
+  text-align: right;
+}
 /* The phones' busiest week, when it is not the computers' one: plain on a computer. */
 .commit-bars > [data-top-phone]:not([data-top]) b {
   display: none;
@@ -1095,7 +1102,7 @@ h2 {
 .commit-axis {
   display: grid;
   grid-template-columns: repeat(var(--c), minmax(0, 1fr));
-  padding-right: clamp(30px, 5vw, 80px);
+  padding-right: var(--pr);
   margin-top: 10px;
   font-size: 16px;
   color: #a9aeb5;
@@ -1138,9 +1145,8 @@ h2 {
     --d: var(--np);
     padding: 0 1.5px;
   }
-  .commit-bars,
-  .commit-axis {
-    padding-right: 44px;
+  .commit-plot {
+    --pr: 44px;
   }
   .commit-bars > [data-top] i {
     background: #d8dbdf;
@@ -1154,9 +1160,15 @@ h2 {
   .commit-bars > [data-top]:not([data-top-phone]) b {
     display: none;
   }
-  .commit-bars > [data-top-phone] b {
+  /* The same selector as the computers' rule that hides it, so this one wins on phones. */
+  .commit-bars > [data-top-phone]:not([data-top]) b {
     display: block;
+  }
+  .commit-bars > [data-top-phone] b {
     font-size: 17px;
+  }
+  /* Centred labels reach 60px past their column, not 90 (the last weeks keep [data-end]'s right edge). */
+  .commit-bars > [data-top-phone]:not([data-end]) b {
     left: -58.5px;
     right: -58.5px;
   }
@@ -1172,12 +1184,13 @@ h2 {
   .js [data-reveal='grow'][data-in='false'] {
     opacity: 1;
   }
-  .js [data-reveal='grow'] .commit-bars i {
+  /* Only the growing is animated: folding away (when Triggers first marks the chart as not yet shown) is instant, so a chart already on screen below the threshold never visibly shrinks before it grows. */
+  .js [data-reveal='grow'][data-in='true'] .commit-bars i {
     transition:
       transform 0.7s calc(var(--d) * 22ms) var(--ease-out-expo),
       background-color 0.15s;
   }
-  .js [data-reveal='grow'] .commit-bars b {
+  .js [data-reveal='grow'][data-in='true'] .commit-bars b {
     transition: transform 0.7s calc(var(--d) * 22ms) var(--ease-out-expo);
   }
   .js [data-reveal='grow'][data-in='false'] .commit-bars i {

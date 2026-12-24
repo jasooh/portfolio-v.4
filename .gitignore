@@ -8,6 +8,7 @@
 # next.js
 /.next/
 /.next-sparse/
+/.next-commits/
 /.next-dev-e2e/
 # scripts/check-service-cache.ts: its build folder and the temporary page and route it writes
 /.next-service-check/

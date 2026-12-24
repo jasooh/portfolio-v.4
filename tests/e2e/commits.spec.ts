@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, pageWithoutJs, shiftTotal, test, watchShifts } from './helpers'
+import { COMMITS_ONLY, expect, pageWithoutJs, shiftTotal, test, watchShifts } from './helpers'
 
 // The commits block inside More (src/sections/Commits.tsx, the mockup's "weeks" chart). The test page
 // /__more renders More with made-up content; its commits switches: commits=1 (showCommits on, the
@@ -127,6 +127,63 @@ test.describe('the chart (test page)', () => {
       expect(c).toBeCloseTo(-Math.tan((11 * Math.PI) / 180), 3)
     }
   })
+
+  test('the busiest week among the ones phones leave out: each size has one red bar with its own label', async ({
+    page,
+  }) => {
+    await open(page, 'commits=1&early=1')
+    await showChart(page)
+    const bars = await shownBars(page)
+    const red = bars.filter((b) => b.bg === RED)
+    const labelled = bars.filter((b) => b.label !== null)
+    expect(red).toHaveLength(1)
+    expect(labelled).toHaveLength(1)
+    expect(labelled[0].tip).toBe(red[0].tip)
+    if (desktop()) {
+      expect(red[0].tip).toBe('Week of Jul 5: 80 contributions')
+      expect(labelled[0].label).toBe('80 in one week')
+    } else {
+      expect(red[0].tip).toBe('Week of Oct 18: 60 contributions')
+      expect(labelled[0].label).toBe('60 in one week')
+    }
+    expect(Math.abs(labelled[0].labelBottom! - red[0].top)).toBeLessThan(4)
+  })
+
+  for (const [name, query, label] of [
+    ['the last week', 'peak=last', '61 in one week'],
+    ['the second-to-last week', 'peak=second', '61 in one week'],
+    ['the last week, with a 3-digit count', 'peak=last&big=1', '246 in one week'],
+    ['the second-to-last week, with a 3-digit count', 'peak=second&big=1', '246 in one week'],
+  ] as const) {
+    test(`the label stays inside the section when the busiest week is ${name}`, async ({ page }) => {
+      await open(page, `commits=1&${query}`)
+      await showChart(page)
+      const m = await page.locator('#fx #more').evaluate((section) => {
+        const label = [...section.querySelectorAll('[data-bar] b')].find((b) => b.getClientRects().length > 0)!
+        const r = label.getBoundingClientRect()
+        const s = section.getBoundingClientRect()
+        const c = getComputedStyle(section)
+        // The label's ink: its text's own width, not its stretched box.
+        const range = document.createRange()
+        range.selectNodeContents(label)
+        const ink = range.getBoundingClientRect()
+        return {
+          text: label.textContent,
+          left: ink.left,
+          right: ink.right,
+          top: r.top,
+          contentLeft: s.left + parseFloat(c.paddingLeft),
+          contentRight: s.right - parseFloat(c.paddingRight),
+          vw: document.documentElement.clientWidth,
+        }
+      })
+      expect(m.text).toBe(label)
+      expect(m.left).toBeGreaterThanOrEqual(m.contentLeft - 0.5)
+      expect(m.right).toBeLessThanOrEqual(m.contentRight + 0.5)
+      expect(m.right).toBeLessThanOrEqual(m.vw)
+      await noSideways(page)
+    })
+  }
 
   test('an empty week is dim and 3 px high', async ({ page }) => {
     await open(page, 'commits=1&empty=1')
@@ -278,9 +335,10 @@ test.describe('the chart (test page)', () => {
     await open(page)
     const plot = page.locator('#fx [data-plot]')
     await expect(plot).toHaveAttribute('data-in', 'false')
-    // Waiting: the bars are flat on the baseline (transform only; their boxes keep their size). Read once
-    // the bars have settled (they start full in the server's markup and fold away off screen).
-    await plot.evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+    // Waiting: the bars are flat on the baseline (transform only; their boxes keep their size). They start
+    // full in the server's markup and fold away at once (no shrinking animation, which would show if the
+    // chart were on screen below its threshold), so nothing is running.
+    expect(await plot.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
     const flat = await page.locator('#fx [data-bar]:not([data-early]) i').evaluateAll((list) =>
       list.map((i) => Number(getComputedStyle(i).transform.replace(/^matrix\(|\)$/g, '').split(',')[3])),
     )
@@ -349,6 +407,19 @@ test.describe('the chart (test page)', () => {
 })
 
 test.describe('on the home page', () => {
+  test('a site whose More has only commits still shows More and its band', async ({ page }) => {
+    await page.goto(`${COMMITS_ONLY}/`)
+    const more = page.locator('main > section#more')
+    await expect(more).toHaveCount(1)
+    await expect(more.locator('[data-commits]')).toHaveCount(1)
+    await expect(more.locator('[data-blurb], [data-stats], dl')).toHaveCount(0)
+    const band = await more.evaluate((s) => {
+      const b = s.previousElementSibling
+      return b?.hasAttribute('data-band') ? b.querySelector('.band-main span')?.textContent : null
+    })
+    expect(band).toBe('More')
+  })
+
   test('More shows the commits block from the fixture, with the site’s GitHub link', async ({ page }) => {
     await page.goto('/')
     const block = page.locator('main > section#more [data-commits]')

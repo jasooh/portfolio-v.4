@@ -12,8 +12,9 @@ import { More } from '@/sections/More'
 // &bigblurb=1 (a blurb of 300+ characters), &value=N (the first stat's value is N characters, 1 to 40),
 // &longlabel=1 (the first stat's label is very long). Commits (tests/e2e/commits.spec.ts): by default
 // off; ?commits=1 (switched on, the fixture commits), commits=off (switched off, data there),
-// commits=none (switched on, no data), &empty=1 (the week of 6 December has none), &github=0 (no
-// GitHub address for the link). The folder is "%5F%5Fmore" because a folder
+// commits=none (switched on, no data), &empty=1 (the week of 6 December has none), &early=1 (the
+// busiest week, 80 on 5 July, is one phones leave out), &peak=last|second (the last or second-to-last
+// week is the busiest, 61; with &big=1, 246), &github=0 (no GitHub address for the link). The folder is "%5F%5Fmore" because a folder
 // starting with an underscore is private to Next. Read per request, so a normal build is a 404.
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { robots: { index: false, follow: false } }
@@ -46,11 +47,23 @@ const LONG_LABEL =
 const GITHUB = 'https://github.com/example'
 
 /** The commits passed to More: the fixture's, none, or the fixture's with one shown week emptied. */
+/** Week totals the switches change: &empty=1, &early=1, &peak=last|second (with &big=1 a 3-digit count). */
+function changedWeeks(q: Record<string, string | undefined>): Record<string, number> {
+  const set: Record<string, number> = {}
+  if (q.empty === '1') set['2026-12-06'] = 0
+  if (q.early === '1') set['2026-07-05'] = 80
+  const peak = q.peak === 'last' ? '2026-12-20' : q.peak === 'second' ? '2026-12-13' : null
+  if (peak) set[peak] = q.big === '1' ? 246 : 61
+  return set
+}
+
+/** The commits passed to More: the fixture's, none, or the fixture's with some weeks changed. */
 async function commitsFor(q: Record<string, string | undefined>): Promise<Commits | null> {
   if (q.commits === 'none') return null
   const commits = await getCommits()
-  if (!commits || q.empty !== '1') return commits
-  return { ...commits, weeks: commits.weeks.map((w) => (w.start === '2026-12-06' ? { ...w, total: 0 } : w)) }
+  const set = changedWeeks(q)
+  if (!commits || Object.keys(set).length === 0) return commits
+  return { ...commits, weeks: commits.weeks.map((w) => (w.start in set ? { ...w, total: set[w.start] } : w)) }
 }
 
 function more(q: Record<string, string | undefined>): MoreData {

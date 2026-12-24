@@ -7,6 +7,8 @@ import type { Job, More, Project, SiteInfo } from '../../src/lib/types'
 // FIXTURE_VARIANT=sparse is for the browser suite's missing-content tests: one job, no
 // projects, nothing under "more", no resume.
 const sparse = process.env.FIXTURE_VARIANT === 'sparse'
+// FIXTURE_VARIANT=commits-only: the full site, but More has only the commits chart.
+const commitsOnly = process.env.FIXTURE_VARIANT === 'commits-only'
 
 const picture = (alt: string) => ({
   url: 'https://cdn.sanity.io/images/fixture/development/fixture-800x600.jpg',
@@ -105,7 +107,9 @@ export const projects: Project[] = sparse ? [] : fullProjects
 export const site: SiteInfo = sparse ? { ...fullSite, hasResume: false } : fullSite
 export const more: More = sparse
   ? { blurb: null, stats: [], stack: [], showCommits: false, showSpotify: false }
-  : fullMore
+  : commitsOnly
+    ? { blurb: null, stats: [], stack: [], showCommits: true, showSpotify: false }
+    : fullMore
 export const resumeUrl: string | null = sparse ? null : fullResumeUrl
 
 // Picture blocks already have the shape content.ts gives them (see toBody there).

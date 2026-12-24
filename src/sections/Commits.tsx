@@ -6,6 +6,8 @@ import { CommitsTip } from './CommitsTip'
 // How long one bar takes to grow, and the step between neighbours (the mockup's .7s and 22ms).
 const GROW_MS = 700
 const STEP_MS = 22
+// The last weeks, whose label ends at the chart's right edge instead of centring (shapes.css [data-end]).
+const END_WEEKS = 3
 
 /**
  * Commits inside More (mockup .commits, the "weeks" chart): an h3, the sentence, the chart and a link
@@ -38,6 +40,7 @@ export function Commits({ commits, github }: { commits: CommitsData; github: str
               data-top={b.top || undefined}
               data-top-phone={b.topPhone || undefined}
               data-early={b.early || undefined}
+              data-end={k >= bars.length - END_WEEKS || undefined}
               style={{ '--h': b.h, '--hp': b.hp, '--n': k, '--np': Math.max(0, k - cut) } as CSSProperties}
             >
               <i />

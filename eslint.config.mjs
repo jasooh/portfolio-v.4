@@ -27,6 +27,7 @@ const eslintConfig = [
     ignores: [
       '.next/',
       '.next-sparse/',
+      '.next-commits/',
       '.next-dev-e2e/',
       '.next-service-check/',
       'node_modules/',

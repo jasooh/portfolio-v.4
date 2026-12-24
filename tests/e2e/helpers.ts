@@ -4,6 +4,8 @@ import { weighScript, type ScriptWeight } from './weigh'
 export type { ScriptWeight }
 
 export const SPARSE = 'http://localhost:3101'
+// A fixture whose More has only the commits chart (FIXTURE_VARIANT=commits-only).
+export const COMMITS_ONLY = 'http://localhost:3103'
 
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//
 // A 1x1 transparent picture, standing in for anything the made-up content points at.

@@ -8,6 +8,9 @@ import { defineConfig, devices } from '@playwright/test'
 // projects, no more, no resume) from its own build folder, for the missing-content tests.
 export const FULL = 'http://localhost:3100'
 export const SPARSE = 'http://localhost:3101'
+// Port 3103 serves a fixture whose More has only the commits chart (its own build folder), for the
+// test that the section and its band still show.
+export const COMMITS_ONLY = 'http://localhost:3103'
 // Port 3102 serves `next dev` (own build folder) for the one test that needs development-only
 // warnings: React reports hydration mismatches in words only in development.
 export const DEV = 'http://localhost:3102'
@@ -81,6 +84,15 @@ export default defineConfig({
       stdout: 'pipe',
       stderr: 'pipe',
       env: { ...base, FIXTURE_VARIANT: 'sparse', NEXT_DIST_DIR: '.next-sparse' },
+    },
+    {
+      command: 'npm run build && npx next start -p 3103',
+      url: COMMITS_ONLY,
+      reuseExistingServer: false,
+      timeout: 600_000,
+      stdout: 'pipe',
+      stderr: 'pipe',
+      env: { ...base, FIXTURE_VARIANT: 'commits-only', NEXT_DIST_DIR: '.next-commits' },
     },
     {
       command: 'npx next dev -p 3102',
