@@ -68,7 +68,7 @@ describe('validateEnd', () => {
 describe('limits', () => {
   it('are the agreed numbers', () => {
     expect([SHORT_NAME_MAX, JOB_SUMMARY_MAX, PROJECT_SUMMARY_MAX, LINKS_MAX, STATS_MAX]).toEqual([
-      12, 140, 160, 3, 8,
+      14, 140, 160, 3, 8,
     ])
   })
 })

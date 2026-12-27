@@ -6,6 +6,8 @@ The visual reference is the mockup, `index.html`. Where this plan and the mockup
 
 > **Amendment, 24 Dec 2026 (Justin's decision): no Redis.** Everything below that mentions Upstash Redis, saved answers in Redis, encrypting the Spotify login, the Studio status page or the Reconnect Spotify button is replaced by this: GitHub and Spotify answers live in Next's own data cache (refreshed every 6 hours for commits and 5 minutes for the song, hidden if a service has never answered); Spotify's login is one secret in Vercel's settings, made on Justin's computer with `npm run spotify:login` about every 6 months; a weekly GitHub Action emails Justin if the live song or commits stop updating. See `docs/superpowers/plans/2026-12-24-portfolio-3-services-launch.md`. Upstash is no longer needed (and not on the "what Justin provides" list).
 
+> **Amendment, 27 Dec 2026 (Justin's decision): short names up to 14 characters.** The project "Black Magic II" must keep its short name exactly, which is 14 characters, so the Studio limit for a short name (jobs and projects) is 14, not 12, and its hint now says words over 12 letters may be cut on phones. Checked in the browser at 1440x820 and 375x812: the work panels' side words and the details sheet's previous/next bar fit with 14 characters (`tests/e2e/shortname.spec.ts`).
+
 ## 1. What this is for
 
 This is Justin's brand as a software engineer, from now until they graduate and apply for full-time jobs.
@@ -107,7 +109,7 @@ All limits show an explanation in the editor. "Required" means it can't be publi
 | Field | Rules |
 |---|---|
 | Company | Required |
-| Short name | Required, 12 characters at most, with a hint that words over 10 may be cut on phones |
+| Short name | Required, 14 characters at most, with a hint that words over 12 may be cut on phones (raised from 12 and 10 on 27 Dec 2026, see the amendment at the top) |
 | Slug | Made from the company name, unique, editable |
 | Role | Required |
 | Start month, end month | Start required. No end means "now". End can't be before start |

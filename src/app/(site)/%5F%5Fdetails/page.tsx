@@ -8,6 +8,7 @@ import { JobDetails, neighbourLink, ProjectDetails } from '@/sections/DetailsCon
 // Test-only page for tests/e2e/sheet.spec.ts: the real details with made-up content. ?kind=work|project,
 // &nopic=1 (no picture), &nobody=1 (no summary and no body), &long=1 (an 80-character name with spaces;
 // neighbours with 14-character short names), &nospace=1 (a 64-character name without spaces),
+// &bm=1 (the neighbours' short names are all "Black Magic II", 14 characters),
 // &blocks=all (every body block: headings, lists, a link, a long word, a quote, a 120-character code
 // line, a tall picture, and a pair of a wide picture and a 1 px one without alt text), &neighbours=0|1|3
 // (how many other items; default 3), &noshort=1 (neighbours without a short name). Pictures are data:
@@ -80,7 +81,7 @@ export default async function DetailsFixture({
   const body = q.nobody === '1' ? null : q.blocks === 'all' ? allBlocks() : [block('p1', 'normal', [span('The body.')])]
 
   // The others, in scroll order after this one: the first is "next", the last is "previous".
-  const names = q.long === '1' ? ['Abcdefghijklmn', 'Middle', 'Fourteen Chars'] : ['After', 'Middle', 'Before']
+  const names = q.bm === '1' ? ['Black Magic II', 'Black Magic II', 'Black Magic II'] : q.long === '1' ? ['Abcdefghijklmn', 'Middle', 'Fourteen Chars'] : ['After', 'Middle', 'Before']
   const list = [
     { slug: 'self', shortName: 'Self', name },
     ...names.slice(0, others).map((shortName, k) => ({

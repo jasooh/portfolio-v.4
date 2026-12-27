@@ -2,7 +2,7 @@ import { isMonth } from '@/lib/dates'
 import { checkAsset } from './assets'
 
 // Limits. Each one is explained to the editor in its field's description.
-export const SHORT_NAME_MAX = 12
+export const SHORT_NAME_MAX = 14
 export const JOB_SUMMARY_MAX = 140
 export const PROJECT_SUMMARY_MAX = 160
 export const LINKS_MAX = 3

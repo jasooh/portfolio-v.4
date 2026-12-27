@@ -6,7 +6,7 @@ import { Work } from '@/sections/Work'
 
 // Test-only page for tests/e2e/work.spec.ts: the real Work section with made-up jobs.
 // ?n=jobs (1 to 20, default 5), &long=1 (the first two jobs get a 70-character name without spaces),
-// &nopic=1 (the first job has no picture), &pic=wide|tall|tiny (the first job's picture shape).
+// &bm=1 (every short name is "Black Magic II", 14 characters), &nopic=1 (the first job has no picture), &pic=wide|tall|tiny (the first job's picture shape).
 // Pictures are data: addresses, so nothing leaves the computer. The folder is "%5F%5Fpanels" because a
 // folder starting with an underscore is private to Next. Read per request, so a normal build is a 404.
 export const dynamic = 'force-dynamic'
@@ -22,7 +22,7 @@ function picture(k: number, shape?: string): Picture {
   return { url: `data:image/svg+xml,${encodeURIComponent(svg)}`, width: w, height: h, alt: `Picture for job ${k}`, hotspotX: 0.5, hotspotY: 0.5 }
 }
 
-function jobs(n: number, long: boolean, nopic: boolean, shape?: string): Job[] {
+function jobs(n: number, long: boolean, nopic: boolean, shape?: string, bm = false): Job[] {
   return Array.from({ length: n }, (_, i) => {
     const k = i + 1
     const name = long && k <= 2 ? LONG : `Company ${k}`
@@ -30,7 +30,7 @@ function jobs(n: number, long: boolean, nopic: boolean, shape?: string): Job[] {
     return {
       slug: `job-${k}`,
       company: name,
-      shortName: long && k <= 2 ? LONG : `Co ${k}`,
+      shortName: bm ? 'Black Magic II' : long && k <= 2 ? LONG : `Co ${k}`,
       role: `Role number ${k}`,
       start: `${year}-01`,
       end: k === 1 ? null : `${year}-08`,
@@ -54,7 +54,7 @@ export default async function PanelsFixture({
       {/* The home page behind it is not part of this test. */}
       <style>{'#scroll{display:none}'}</style>
       <div className="h-[30vh]" />
-      <Work jobs={jobs(n, q.long === '1', q.nopic === '1', q.pic)} />
+      <Work jobs={jobs(n, q.long === '1', q.nopic === '1', q.pic, q.bm === '1')} />
       <div className="h-screen" />
     </div>
   )

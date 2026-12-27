@@ -261,7 +261,7 @@ describe('schema', () => {
     const field = (type: string, name: string) =>
       typeOf(type).fields.find((f) => f.name === name)!.type
     expect(field('job', 'shortName').description).toBe(
-      '12 characters at most. Words over 10 letters may be cut on phones.',
+      '14 characters at most. Words over 12 letters may be cut on phones.',
     )
     for (const [t, n] of [
       ['job', 'summary'],

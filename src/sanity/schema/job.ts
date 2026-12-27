@@ -12,7 +12,7 @@ export const job = defineType({
       name: 'shortName',
       title: 'Short name',
       type: 'string',
-      description: `${SHORT_NAME_MAX} characters at most. Words over 10 letters may be cut on phones.`,
+      description: `${SHORT_NAME_MAX} characters at most. Words over 12 letters may be cut on phones.`,
       validation: (rule) => rule.required().max(SHORT_NAME_MAX),
     }),
     defineField({
