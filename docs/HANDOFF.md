@@ -121,6 +121,28 @@ The browser suite runs Chromium only, on a computer. Expect fixes to the slanted
 - [x] Task 9: README, weekly service check, CI artifacts, Dependabot
 - [ ] Launch on the domain, keeping the old site for 30 days
 
+## Launch checklist (plan 3, Task 10)
+
+Done on 27 Dec 2026:
+- [x] Spotify login made (`npm run spotify:login`); `/api/song` returns real plays on Justin's computer.
+- [x] Vercel Production variables added by Justin: `GITHUB_TOKEN`, `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` (plus the Sanity ones already there). `NEXT_PUBLIC_SITE_URL` left out on purpose (production falls back to `https://justin-abuyuan.xyz`). `GITHUB_TOKEN` is not in `.env.local`, so the chart on Justin's computer is still sample data.
+- [x] The stray "Test" job deleted from `development` (a copy was kept in the session's scratch folder, not in the repo).
+- [x] "Black Magic II" keeps its full name: the short-name limit is now 14 (`SHORT_NAME_MAX`), checked at 1440 and 375 px.
+- [x] `development` copied into `production` with `sanity datasets export` + `import` (17 documents, 6 images, the resume file, no drafts; both datasets matched afterwards).
+- [x] Pre-flight on a real production build: `/__*` test pages are 404, `/studio` 200, robots and sitemap fine.
+
+Still to do, in this order:
+1. **Merge `dev` into `main`** (Justin's go-ahead). Vercel then makes the first production deploy with the variables above. Dependabot starts opening weekly update pull requests once `.github/dependabot.yml` is on `main` (delete the file first if that is not wanted).
+2. **Studio, More document:** switch **Show commits** and **Show Spotify** on (both are off in both datasets, so neither block shows until then).
+3. **Justin edits the real wording** in the Studio once it is live: the Jitto line ("load time up 20%" meaning), graduating year, the "currently" line, search title and description, alt text for the three job pictures, the blurb, which email to show.
+4. **Vercel project:** Analytics, then Enable (counts start with the deploy after that).
+5. **Sanity webhook for the live address and the `production` dataset** (the existing one points at the preview); until then a publish shows up within about 5 minutes. Register the Studio for the real domain in Sanity's project settings.
+6. **GitHub variable `SITE_URL`** (Settings, Secrets and variables, Actions, Variables) = the live address; run the "Service check" workflow once by hand.
+7. **Backups:** re-run the text and full backup workflows on the filled `production` dataset; do one real restore into an emptied `development` dataset (`docs/restore.md`; Justin types the private age key and the write token himself).
+8. **Real devices:** iPhone Safari, Android Chrome (check text does not jump when the fonts arrive: Android has no Arial twin), Firefox, a 120 Hz screen. List differences; each becomes a section-scoped fix.
+9. **Domain:** freeze edits on the old site, attach `justin-abuyuan.xyz` to this Vercel project, check every address (`/`, each `/work/<slug>`, each `/projects/<slug>`, `/resume.pdf`, `/studio`, `/api/song`, a 404), paste links into a chat app to see the previews, publish one edit and watch it appear. If it is badly wrong, point the domain back to the old site. Keep the old site 30 days (note the date here).
+10. After launch: update this file, decide whether the repo stays public.
+
 ## Waiting on Justin
 
 **Before Task 1**
